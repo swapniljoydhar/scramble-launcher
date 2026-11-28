@@ -1,0 +1,262 @@
+package com.scramble.launcher.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorMatrixColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.scramble.launcher.domain.model.AppInfo
+import com.scramble.launcher.domain.model.HomeFolder
+import com.scramble.launcher.domain.model.Placement
+import com.scramble.launcher.domain.model.Zone
+
+@Composable
+fun AppGrid(
+    apps: List<AppInfo>,
+    placements: List<Placement>,
+    currentPage: Int,
+    zone: Zone,
+    grayscaleEnabled: Boolean,
+    onAppClick: (AppInfo) -> Unit,
+    onAppLongClick: (AppInfo) -> Unit,
+    onCreateFolder: (AppInfo, AppInfo) -> Unit,
+    folders: List<HomeFolder> = emptyList(),
+    onFolderClick: (HomeFolder) -> Unit = {},
+    packagesWithUnread: Set<String> = emptySet(),
+    iconSizeDp: Int = 56,
+    iconPack: String = "",
+    iconPackPackage: String = "",
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier
+) {
+    val placementMap = placements.associateBy { it.packageName }
+    val pageApps = apps.filter { app ->
+        placementMap[app.packageName]?.page == currentPage
+    }
+    val pageFolders = folders.filter { it.page == currentPage }
+    val folderPackages = folders.flatMapTo(mutableSetOf()) { it.packageNames }
+
+    var draggedApp by remember { mutableStateOf<AppInfo?>(null) }
+    var dragOffsetX by remember { mutableStateOf(0f) }
+    var dragOffsetY by remember { mutableStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+    var targetApp by remember { mutableStateOf<AppInfo?>(null) }
+    val itemBounds = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
+
+    fun updateDropTarget() {
+        val app = draggedApp ?: return
+        val origin = itemBounds[app.packageName] ?: return
+        val center = origin.center + androidx.compose.ui.geometry.Offset(dragOffsetX, dragOffsetY)
+        targetApp = pageApps.firstOrNull { other ->
+            other.packageName != app.packageName &&
+                itemBounds[other.packageName]?.contains(center) == true
+        }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize()
+    ) {
+        items(pageApps.filterNot { it.packageName in folderPackages }, key = { "app_${it.packageName}" }) { app ->
+            val placement = placementMap[app.packageName]
+            val isInZone = placement?.zone == zone
+            val grayscale = grayscaleEnabled && app.frictionDial != com.scramble.launcher.domain.model.AppDial.ANCHOR && isInZone
+
+            val iconModifier = androidx.compose.ui.Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    itemBounds[app.packageName] = coords.boundsInParent()
+                }
+                .pointerInput(app) {
+                    detectTapGestures(
+                        onTap = {
+                            onAppClick(app)
+                        }
+                    )
+                }
+
+            val dragModifier = iconModifier
+                .pointerInput(app) {
+                    var moved = false
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = {
+                            draggedApp = app
+                            isDragging = true
+                            moved = false
+                            dragOffsetX = 0f
+                            dragOffsetY = 0f
+                        },
+                        onDrag = { change, dragAmount ->
+                            if (kotlin.math.abs(dragAmount.x) + kotlin.math.abs(dragAmount.y) > 24f) moved = true
+                            dragOffsetX += dragAmount.x
+                            dragOffsetY += dragAmount.y
+                            updateDropTarget()
+                            change.consume()
+                        },
+                        onDragEnd = {
+                            if (!moved) {
+                                onAppLongClick(app)
+                            } else {
+                                targetApp?.let { target ->
+                                    if (app.packageName != target.packageName) {
+                                        onCreateFolder(app, target)
+                                    }
+                                }
+                            }
+                            isDragging = false
+                            draggedApp = null
+                            dragOffsetX = 0f
+                            dragOffsetY = 0f
+                            targetApp = null
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                            draggedApp = null
+                            dragOffsetX = 0f
+                            dragOffsetY = 0f
+                            targetApp = null
+                        }
+                    )
+                }
+
+            Box(modifier = dragModifier) {
+                // Drop target indicator
+                if (isDragging && draggedApp != app && targetApp == app) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp))
+                            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "Create folder",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(32.dp)
+                            )
+                            Text(
+                                text = "Drop to create folder",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
+                AppIcon(
+                    app = app,
+                    size = iconSizeDp.dp,
+                    label = app.label,
+                    showLabel = true,
+                    grayscale = grayscale,
+                    iconPack = iconPack,
+                    iconPackPackage = iconPackPackage,
+                    hasNotificationDot = packagesWithUnread.contains(app.packageName),
+                    modifier = androidx.compose.ui.Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            if (draggedApp == app) {
+                                translationX = dragOffsetX
+                                translationY = dragOffsetY
+                                scaleX = 1.1f
+                                scaleY = 1.1f
+                                alpha = 0.8f
+                            } else if (targetApp == app) {
+                                scaleX = 1.05f
+                                scaleY = 1.05f
+                            }
+                        }
+                )
+            }
+        }
+        items(pageFolders, key = { "folder_${it.id}" }) { folder ->
+            HomeFolderTile(
+                folder = folder,
+                apps = apps.filter { it.packageName in folder.packageNames },
+                iconPack = iconPack,
+                iconPackPackage = iconPackPackage,
+                onClick = { onFolderClick(folder) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeFolderTile(
+    folder: HomeFolder,
+    apps: List<AppInfo>,
+    iconPack: String,
+    iconPackPackage: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                apps.take(2).forEach { AppIcon(app = it, size = 30.dp, showLabel = false, iconPack = iconPack, iconPackPackage = iconPackPackage) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                apps.drop(2).take(2).forEach { AppIcon(app = it, size = 30.dp, showLabel = false, iconPack = iconPack, iconPackPackage = iconPackPackage) }
+            }
+            Text(
+                text = folder.name,
+                maxLines = 1,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}

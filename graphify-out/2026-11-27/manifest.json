@@ -1,0 +1,500 @@
+{
+  ".gradle/8.7/dependencies-accessors/15ad0ba60d2ba7262991c2b1f71d8cef938b8d78/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795677975.8803296,
+    "seen": 1795792186.9746416,
+    "ast_hash": "ad95dd3c3400fbc0ce5f1c9b59031299",
+    "semantic_hash": "ad95dd3c3400fbc0ce5f1c9b59031299"
+  },
+  ".gradle/8.7/dependencies-accessors/15ad0ba60d2ba7262991c2b1f71d8cef938b8d78/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795677975.8843274,
+    "seen": 1795792186.9746416,
+    "ast_hash": "229a5d33cad91f34d792eaa3c752c401",
+    "semantic_hash": "229a5d33cad91f34d792eaa3c752c401"
+  },
+  ".gradle/8.7/dependencies-accessors/4d18d280b7fe706e4e253901fae0c781e489a7c1/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795624814.7113192,
+    "seen": 1795792186.9746416,
+    "ast_hash": "d36a42c69671bc2b6a57585aaf2d044e",
+    "semantic_hash": "d36a42c69671bc2b6a57585aaf2d044e"
+  },
+  ".gradle/8.7/dependencies-accessors/4d18d280b7fe706e4e253901fae0c781e489a7c1/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795624814.7164588,
+    "seen": 1795792186.9746416,
+    "ast_hash": "254f2262ebf779b85737233f8669c440",
+    "semantic_hash": "254f2262ebf779b85737233f8669c440"
+  },
+  ".gradle/8.7/dependencies-accessors/9016b24235b085ef72a8942cd43e33e4b0e0d808/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795619110.1465924,
+    "seen": 1795792186.9746416,
+    "ast_hash": "34b053071f92e97d811e2dfd5cb0fad5",
+    "semantic_hash": "34b053071f92e97d811e2dfd5cb0fad5"
+  },
+  ".gradle/8.7/dependencies-accessors/9016b24235b085ef72a8942cd43e33e4b0e0d808/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795619110.1507185,
+    "seen": 1795792186.9746416,
+    "ast_hash": "dd8cfa876d3424c1f95f56243cca1d1c",
+    "semantic_hash": "dd8cfa876d3424c1f95f56243cca1d1c"
+  },
+  ".gradle/8.7/dependencies-accessors/a2fa1b28d4107ac78c45bd4a498a11df2f472dda/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795624530.150718,
+    "seen": 1795792186.9746416,
+    "ast_hash": "1060c88e51239a8f30209b034e62529a",
+    "semantic_hash": "1060c88e51239a8f30209b034e62529a"
+  },
+  ".gradle/8.7/dependencies-accessors/a2fa1b28d4107ac78c45bd4a498a11df2f472dda/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795624530.150718,
+    "seen": 1795792186.9746416,
+    "ast_hash": "f068e1f6054b41739b0bc540bfa36136",
+    "semantic_hash": "f068e1f6054b41739b0bc540bfa36136"
+  },
+  ".gradle/8.7/dependencies-accessors/af17ed55102a3d0d20ba384bfe816466e7949600/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795678401.297617,
+    "seen": 1795792186.9746416,
+    "ast_hash": "9c0a6be17c82f23c43051b17a99b0a00",
+    "semantic_hash": "9c0a6be17c82f23c43051b17a99b0a00"
+  },
+  ".gradle/8.7/dependencies-accessors/af17ed55102a3d0d20ba384bfe816466e7949600/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795678401.3026166,
+    "seen": 1795792186.9746416,
+    "ast_hash": "e29f027523aaf53f13a9a54e4b70cf0b",
+    "semantic_hash": "e29f027523aaf53f13a9a54e4b70cf0b"
+  },
+  ".gradle/8.7/dependencies-accessors/ea6f7a6aa6e25e919ee6c7113adda142f14d81d8/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795624641.5314317,
+    "seen": 1795792186.9746416,
+    "ast_hash": "2195e35978d6cf7b1274631280fab37a",
+    "semantic_hash": "2195e35978d6cf7b1274631280fab37a"
+  },
+  ".gradle/8.7/dependencies-accessors/ea6f7a6aa6e25e919ee6c7113adda142f14d81d8/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795624641.5363972,
+    "seen": 1795792186.9746416,
+    "ast_hash": "381522d73d42e525a66426976ee8895f",
+    "semantic_hash": "381522d73d42e525a66426976ee8895f"
+  },
+  "app/build.gradle.kts": {
+    "mtime": 1795775756.2379403,
+    "seen": 1795792186.9746416,
+    "ast_hash": "45e29f24b2273292737ac771a5f93ce6",
+    "semantic_hash": "45e29f24b2273292737ac771a5f93ce6"
+  },
+  "app/src/main/java/com/scramble/launcher/MainActivity.kt": {
+    "mtime": 1795781485.8114614,
+    "seen": 1795792186.9746416,
+    "ast_hash": "eaf8684d63841a7f7a327353c17eb4f4",
+    "semantic_hash": "eaf8684d63841a7f7a327353c17eb4f4"
+  },
+  "app/src/main/java/com/scramble/launcher/SafeModeActivity.kt": {
+    "mtime": 1795776047.8850644,
+    "seen": 1795792186.9746416,
+    "ast_hash": "aaf09e60a72bfa3132811e0d4d6628a5",
+    "semantic_hash": "aaf09e60a72bfa3132811e0d4d6628a5"
+  },
+  "app/src/main/java/com/scramble/launcher/ScrambleApplication.kt": {
+    "mtime": 1795755162.5708356,
+    "seen": 1795792186.9746416,
+    "ast_hash": "6a97cdaaae87143cd67d6b4d07ba2c29",
+    "semantic_hash": "6a97cdaaae87143cd67d6b4d07ba2c29"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/AppDao.kt": {
+    "mtime": 1795605087.7804337,
+    "seen": 1795792186.9746416,
+    "ast_hash": "d888be1cdcc187f26dff915287379e5c",
+    "semantic_hash": "d888be1cdcc187f26dff915287379e5c"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/AppEntity.kt": {
+    "mtime": 1795605028.5026484,
+    "seen": 1795792186.9746416,
+    "ast_hash": "f0c365395dc1876bd440cf675606cb0f",
+    "semantic_hash": "f0c365395dc1876bd440cf675606cb0f"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/CooldownDao.kt": {
+    "mtime": 1795605144.3579712,
+    "seen": 1795792186.9746416,
+    "ast_hash": "4538c2ad98187b20210b8452444ec62e",
+    "semantic_hash": "4538c2ad98187b20210b8452444ec62e"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/CooldownEntity.kt": {
+    "mtime": 1795605068.7712145,
+    "seen": 1795792186.9746416,
+    "ast_hash": "75f0592e033ec3868139e53c5d950383",
+    "semantic_hash": "75f0592e033ec3868139e53c5d950383"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/GateLogDao.kt": {
+    "mtime": 1795778214.1505802,
+    "seen": 1795792186.9746416,
+    "ast_hash": "e760641c7068932d80e1e9569a02bbfe",
+    "semantic_hash": "e760641c7068932d80e1e9569a02bbfe"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/GateLogEntity.kt": {
+    "mtime": 1795605045.559771,
+    "seen": 1795792186.9746416,
+    "ast_hash": "98953ca35ccebc6ca4eddb769b0b00bb",
+    "semantic_hash": "98953ca35ccebc6ca4eddb769b0b00bb"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/LastReasonDao.kt": {
+    "mtime": 1795605122.1352842,
+    "seen": 1795792186.9746416,
+    "ast_hash": "87c431e1207a32ce7c67cf8cf07fccd7",
+    "semantic_hash": "87c431e1207a32ce7c67cf8cf07fccd7"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/LastReasonEntity.kt": {
+    "mtime": 1795605053.0046008,
+    "seen": 1795792186.9746416,
+    "ast_hash": "7e99c4b40b92b14455c9ec3cfa1316a7",
+    "semantic_hash": "7e99c4b40b92b14455c9ec3cfa1316a7"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/NotificationMetadataDao.kt": {
+    "mtime": 1795779990.375483,
+    "seen": 1795792186.9746416,
+    "ast_hash": "205fa0e5aa1181258c37b81bb3b931be",
+    "semantic_hash": "205fa0e5aa1181258c37b81bb3b931be"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/NotificationMetadataEntity.kt": {
+    "mtime": 1795605061.0049376,
+    "seen": 1795792186.9746416,
+    "ast_hash": "fbf0798639229fc1f2df3d61c8407c2a",
+    "semantic_hash": "fbf0798639229fc1f2df3d61c8407c2a"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/PlacementDao.kt": {
+    "mtime": 1795605098.8356013,
+    "seen": 1795792186.9746416,
+    "ast_hash": "99f53d11dda17c31376161d62515c227",
+    "semantic_hash": "99f53d11dda17c31376161d62515c227"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/PlacementEntity.kt": {
+    "mtime": 1795605037.1150453,
+    "seen": 1795792186.9746416,
+    "ast_hash": "7c2286888dcfe8f3fd3c0a2054befeee",
+    "semantic_hash": "7c2286888dcfe8f3fd3c0a2054befeee"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/ScrambleDatabase.kt": {
+    "mtime": 1795605171.8715315,
+    "seen": 1795792186.9746416,
+    "ast_hash": "aac79a8509e48a2fc003bfd616b20488",
+    "semantic_hash": "aac79a8509e48a2fc003bfd616b20488"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/SessionSeedDao.kt": {
+    "mtime": 1795605154.389524,
+    "seen": 1795792186.9746416,
+    "ast_hash": "b76790686aaf53cc1f04b84ba99e8c29",
+    "semantic_hash": "b76790686aaf53cc1f04b84ba99e8c29"
+  },
+  "app/src/main/java/com/scramble/launcher/data/database/SessionSeedEntity.kt": {
+    "mtime": 1795605076.028983,
+    "seen": 1795792186.9746416,
+    "ast_hash": "ce0011df3920edbfd5cc9b161e4b107e",
+    "semantic_hash": "ce0011df3920edbfd5cc9b161e4b107e"
+  },
+  "app/src/main/java/com/scramble/launcher/data/prefs/PreferencesRepository.kt": {
+    "mtime": 1795775972.5436368,
+    "seen": 1795792186.9746416,
+    "ast_hash": "ac7844d20bf45f0b69eae32f7c7e10f9",
+    "semantic_hash": "ac7844d20bf45f0b69eae32f7c7e10f9"
+  },
+  "app/src/main/java/com/scramble/launcher/data/repo/AppRepositoryImpl.kt": {
+    "mtime": 1795780033.5484753,
+    "seen": 1795792186.9746416,
+    "ast_hash": "9935c92aaf90dacd1681253f535f10d4",
+    "semantic_hash": "9935c92aaf90dacd1681253f535f10d4"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/geometry/GeometryEngine.kt": {
+    "mtime": 1795772715.7539206,
+    "seen": 1795792186.9746416,
+    "ast_hash": "8800278d136d9c486832e06d39050366",
+    "semantic_hash": "8800278d136d9c486832e06d39050366"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/geometry/SessionManager.kt": {
+    "mtime": 1795776236.0969272,
+    "seen": 1795792186.9746416,
+    "ast_hash": "d206cf9e34248842e1aebcf58e94d779",
+    "semantic_hash": "d206cf9e34248842e1aebcf58e94d779"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/model/Anchor.kt": {
+    "mtime": 1795639368.6354523,
+    "seen": 1795792186.9746416,
+    "ast_hash": "f03637e637b3bef282bd5e614b42366c",
+    "semantic_hash": "f03637e637b3bef282bd5e614b42366c"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/model/AppInfo.kt": {
+    "mtime": 1795639843.2691846,
+    "seen": 1795792186.9746416,
+    "ast_hash": "e70d6fcbc534486f06256de2dd96e1e9",
+    "semantic_hash": "e70d6fcbc534486f06256de2dd96e1e9"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/model/Placement.kt": {
+    "mtime": 1795605240.678637,
+    "seen": 1795792186.9746416,
+    "ast_hash": "3bfe7642bf1613a8ac937047bcc0297b",
+    "semantic_hash": "3bfe7642bf1613a8ac937047bcc0297b"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/repo/AppRepository.kt": {
+    "mtime": 1795780012.2906625,
+    "seen": 1795792186.9746416,
+    "ast_hash": "747676c27887f556232e7236029b0532",
+    "semantic_hash": "747676c27887f556232e7236029b0532"
+  },
+  "app/src/main/java/com/scramble/launcher/receiver/BootReceiver.kt": {
+    "mtime": 1795606147.0110793,
+    "seen": 1795792186.9746416,
+    "ast_hash": "9d38f671132ae0acd7d9c1ce7c620eaa",
+    "semantic_hash": "9d38f671132ae0acd7d9c1ce7c620eaa"
+  },
+  "app/src/main/java/com/scramble/launcher/service/DigestWorker.kt": {
+    "mtime": 1795777862.7989655,
+    "seen": 1795792186.9746416,
+    "ast_hash": "a55bab9d349640a0127dd383a93d6ee8",
+    "semantic_hash": "a55bab9d349640a0127dd383a93d6ee8"
+  },
+  "app/src/main/java/com/scramble/launcher/service/NotificationListener.kt": {
+    "mtime": 1795777757.602576,
+    "seen": 1795792186.9746416,
+    "ast_hash": "565bb611391901dbd6ba5404de39f04b",
+    "semantic_hash": "565bb611391901dbd6ba5404de39f04b"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/drawer/AppDrawer.kt": {
+    "mtime": 1795760762.4092023,
+    "seen": 1795792186.9746416,
+    "ast_hash": "00d70f567efa069f32144314f5b624ea",
+    "semantic_hash": "00d70f567efa069f32144314f5b624ea"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/folder/FolderScreen.kt": {
+    "mtime": 1795779491.867702,
+    "seen": 1795792186.9746416,
+    "ast_hash": "e70f5128d61c928736089b1283c536d2",
+    "semantic_hash": "e70f5128d61c928736089b1283c536d2"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/gate/GateActivity.kt": {
+    "mtime": 1795700931.2825496,
+    "seen": 1795792186.9746416,
+    "ast_hash": "1a01c61341b856662bdc96f3f00ba5ab",
+    "semantic_hash": "1a01c61341b856662bdc96f3f00ba5ab"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/gate/GateBottomSheet.kt": {
+    "mtime": 1795752788.367569,
+    "seen": 1795792186.9746416,
+    "ast_hash": "ec5c6de5d9db1e0d7741d79b9fe6e6b3",
+    "semantic_hash": "ec5c6de5d9db1e0d7741d79b9fe6e6b3"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/gate/GateViewModel.kt": {
+    "mtime": 1795776882.2937927,
+    "seen": 1795792186.9746416,
+    "ast_hash": "4bc10c58e9b7e17e07cfc425dfc902b6",
+    "semantic_hash": "4bc10c58e9b7e17e07cfc425dfc902b6"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/gate/LoopBreakerScreen.kt": {
+    "mtime": 1795708215.2956226,
+    "seen": 1795792186.9746416,
+    "ast_hash": "a7fb4adb35de860ac31cec0764bfcfc2",
+    "semantic_hash": "a7fb4adb35de860ac31cec0764bfcfc2"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/home/AnchorRow.kt": {
+    "mtime": 1795780294.8726687,
+    "seen": 1795792186.9746416,
+    "ast_hash": "771ac61691a0b614e6504bd06b7587db",
+    "semantic_hash": "771ac61691a0b614e6504bd06b7587db"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/home/AppGrid.kt": {
+    "mtime": 1795780267.905823,
+    "seen": 1795792186.9746416,
+    "ast_hash": "ffd27c9c96b5d64c4b66972519fa7667",
+    "semantic_hash": "ffd27c9c96b5d64c4b66972519fa7667"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/home/AppIcon.kt": {
+    "mtime": 1795780761.364753,
+    "seen": 1795792186.9746416,
+    "ast_hash": "cdd65328db5be350be864329397a8ca4",
+    "semantic_hash": "cdd65328db5be350be864329397a8ca4"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/home/HomeScreen.kt": {
+    "mtime": 1795785651.8873615,
+    "seen": 1795792186.9746416,
+    "ast_hash": "163ef5b2b89fefc60deda2065f4129aa",
+    "semantic_hash": "163ef5b2b89fefc60deda2065f4129aa"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/home/HomeViewModel.kt": {
+    "mtime": 1795780045.2877233,
+    "seen": 1795792186.9746416,
+    "ast_hash": "678f57c2d985a48c01ee72c9d80a9580",
+    "semantic_hash": "678f57c2d985a48c01ee72c9d80a9580"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingActivity.kt": {
+    "mtime": 1795716203.670812,
+    "seen": 1795792186.9746416,
+    "ast_hash": "f08d7ae21fbda8126671f9d02ce36d8c",
+    "semantic_hash": "f08d7ae21fbda8126671f9d02ce36d8c"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingScreen.kt": {
+    "mtime": 1795755375.638768,
+    "seen": 1795792186.9746416,
+    "ast_hash": "3e6b3d3dab06d8eb4e75fa183e37becf",
+    "semantic_hash": "3e6b3d3dab06d8eb4e75fa183e37becf"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingViewModel.kt": {
+    "mtime": 1795774688.9152515,
+    "seen": 1795792186.9746416,
+    "ast_hash": "1ddbc80a51b69dd2b90e884499ace6d6",
+    "semantic_hash": "1ddbc80a51b69dd2b90e884499ace6d6"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/settings/SettingsScreen.kt": {
+    "mtime": 1795774100.3857481,
+    "seen": 1795792186.9746416,
+    "ast_hash": "acdde6d5d331100ebca3a160e259446d",
+    "semantic_hash": "acdde6d5d331100ebca3a160e259446d"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/theme/ScrambleTheme.kt": {
+    "mtime": 1795778242.6285422,
+    "seen": 1795792186.9746416,
+    "ast_hash": "15e053f62c888792e23775100664bb68",
+    "semantic_hash": "15e053f62c888792e23775100664bb68"
+  },
+  "app/src/main/java/com/scramble/launcher/ui/widget/WidgetHost.kt": {
+    "mtime": 1795752936.6135163,
+    "seen": 1795792186.9746416,
+    "ast_hash": "925b833725b919da948516e151988b00",
+    "semantic_hash": "925b833725b919da948516e151988b00"
+  },
+  "build.gradle.kts": {
+    "mtime": 1795775721.374434,
+    "seen": 1795792186.9746416,
+    "ast_hash": "1956261bf42f6e49682565743647a20e",
+    "semantic_hash": "1956261bf42f6e49682565743647a20e"
+  },
+  "build_graph.py": {
+    "mtime": 1795609829.697499,
+    "seen": 1795792186.9746416,
+    "ast_hash": "b883f82b7946aac4be5500566cdfaf76",
+    "semantic_hash": "b883f82b7946aac4be5500566cdfaf76"
+  },
+  "detect.py": {
+    "mtime": 1795609692.4271345,
+    "seen": 1795792186.9746416,
+    "ast_hash": "f0a0aa22b9e5fb5d070e9574643c4dbc",
+    "semantic_hash": "f0a0aa22b9e5fb5d070e9574643c4dbc"
+  },
+  "extract_ast.py": {
+    "mtime": 1795609732.2661161,
+    "seen": 1795792186.9746416,
+    "ast_hash": "56cd21f4068a7f90da305692c4699158",
+    "semantic_hash": "56cd21f4068a7f90da305692c4699158"
+  },
+  "generate_html.py": {
+    "mtime": 1795609997.5984385,
+    "seen": 1795792186.9746416,
+    "ast_hash": "4b99754557e28f27167c82ab584a241b",
+    "semantic_hash": "4b99754557e28f27167c82ab584a241b"
+  },
+  "gradlew": {
+    "mtime": 1795604655.2304509,
+    "seen": 1795792186.9746416,
+    "ast_hash": "b67576858445100f24464c2b119133b9",
+    "semantic_hash": "b67576858445100f24464c2b119133b9"
+  },
+  "label_communities.py": {
+    "mtime": 1795609933.2087562,
+    "seen": 1795792186.9746416,
+    "ast_hash": "e6356ae034c3c4e0877a4fd7577ed3c5",
+    "semantic_hash": "e6356ae034c3c4e0877a4fd7577ed3c5"
+  },
+  "merge_extract.py": {
+    "mtime": 1795609803.5531642,
+    "seen": 1795792186.9746416,
+    "ast_hash": "a8eb7dcff518afa9364a977bb1b18fb5",
+    "semantic_hash": "a8eb7dcff518afa9364a977bb1b18fb5"
+  },
+  "settings.gradle.kts": {
+    "mtime": 1795709071.551666,
+    "seen": 1795792186.9746416,
+    "ast_hash": "a66dc3928f79979f353312adb809444b",
+    "semantic_hash": "a66dc3928f79979f353312adb809444b"
+  },
+  ".gradle/8.10.2/dependencies-accessors/39ad12c07c7d5f708481787fac3a3a58e71375e7/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795703171.4938407,
+    "seen": 1795792186.9746416,
+    "ast_hash": "60ba03c5632c62abebb04dc2853a7157",
+    "semantic_hash": "60ba03c5632c62abebb04dc2853a7157"
+  },
+  ".gradle/8.10.2/dependencies-accessors/39ad12c07c7d5f708481787fac3a3a58e71375e7/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795703171.4978397,
+    "seen": 1795792186.9746416,
+    "ast_hash": "040609cf7679bdc39d4982d5ceca55b8",
+    "semantic_hash": "040609cf7679bdc39d4982d5ceca55b8"
+  },
+  ".gradle/8.10.2/dependencies-accessors/af76bd21b00a6e4545de540f62887ffefacedab5/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795771700.4680784,
+    "seen": 1795792186.9746416,
+    "ast_hash": "2b4e0aec19a6cba1e22c80e62ae99fe4",
+    "semantic_hash": "2b4e0aec19a6cba1e22c80e62ae99fe4"
+  },
+  ".gradle/8.10.2/dependencies-accessors/af76bd21b00a6e4545de540f62887ffefacedab5/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795771700.4720776,
+    "seen": 1795792186.9746416,
+    "ast_hash": "7fe1c8e99daa764b97b277733fafd42b",
+    "semantic_hash": "7fe1c8e99daa764b97b277733fafd42b"
+  },
+  ".gradle/8.10.2/dependencies-accessors/b97f982a57c9e06321174b231a8aad44b3357ec3/sources/org/gradle/accessors/dm/LibrariesForLibs.java": {
+    "mtime": 1795709099.3983448,
+    "seen": 1795792186.9746416,
+    "ast_hash": "1ae361e26c7e70db8d208d3cf26ef02c",
+    "semantic_hash": "1ae361e26c7e70db8d208d3cf26ef02c"
+  },
+  ".gradle/8.10.2/dependencies-accessors/b97f982a57c9e06321174b231a8aad44b3357ec3/sources/org/gradle/accessors/dm/LibrariesForLibsInPluginsBlock.java": {
+    "mtime": 1795709099.5096698,
+    "seen": 1795792186.9746416,
+    "ast_hash": "5b5e56316d156b514f14d06fb1e4f067",
+    "semantic_hash": "5b5e56316d156b514f14d06fb1e4f067"
+  },
+  "app/src/androidTest/java/com/scramble/launcher/GateFlowTest.kt": {
+    "mtime": 1795701884.3671713,
+    "seen": 1795792186.9746416,
+    "ast_hash": "c8f85e7bb16a354ddbd222b740541e97",
+    "semantic_hash": "c8f85e7bb16a354ddbd222b740541e97"
+  },
+  "app/src/androidTest/java/com/scramble/launcher/HomeScreenTest.kt": {
+    "mtime": 1795701851.18942,
+    "seen": 1795792186.9746416,
+    "ast_hash": "fb5b473fdd5d15a283dc21225dc0205f",
+    "semantic_hash": "fb5b473fdd5d15a283dc21225dc0205f"
+  },
+  "app/src/androidTest/java/com/scramble/launcher/NotificationListenerTest.kt": {
+    "mtime": 1795701905.201462,
+    "seen": 1795792186.9746416,
+    "ast_hash": "7e28c73e0b2b634312345ad36697baba",
+    "semantic_hash": "7e28c73e0b2b634312345ad36697baba"
+  },
+  "app/src/androidTest/java/com/scramble/launcher/OnboardingTest.kt": {
+    "mtime": 1795701938.454799,
+    "seen": 1795792186.9746416,
+    "ast_hash": "7b792c057400bd37a2b540561b37ec30",
+    "semantic_hash": "7b792c057400bd37a2b540561b37ec30"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/gate/LoopBreaker.kt": {
+    "mtime": 1795753428.3021796,
+    "seen": 1795792186.9746416,
+    "ast_hash": "5f2a091e7b08b0651ec05e8d809e247e",
+    "semantic_hash": "5f2a091e7b08b0651ec05e8d809e247e"
+  },
+  "app/src/main/java/com/scramble/launcher/domain/geometry/GeometryEngineCompose.kt": {
+    "mtime": 1795772725.2905796,
+    "seen": 1795792186.9746416,
+    "ast_hash": "e75fef59abe3c08046cc14d4b3b8a241",
+    "semantic_hash": "e75fef59abe3c08046cc14d4b3b8a241"
+  },
+  "app/src/test/java/com/scramble/launcher/domain/geometry/GeometryEngineTest.kt": {
+    "mtime": 1795701686.156929,
+    "seen": 1795792186.9746416,
+    "ast_hash": "f4c1441c9c7a26917476ee07718c0f83",
+    "semantic_hash": "f4c1441c9c7a26917476ee07718c0f83"
+  },
+  "app/src/test/java/com/scramble/launcher/ui/gate/GateLogicTest.kt": {
+    "mtime": 1795753451.2628949,
+    "seen": 1795792186.9746416,
+    "ast_hash": "58073147b1f6d10680e499c7bf9f56b9",
+    "semantic_hash": "58073147b1f6d10680e499c7bf9f56b9"
+  },
+  "gradle/protobuf.gradle": {
+    "mtime": 1795705876.204023,
+    "seen": 1795792186.9746416,
+    "ast_hash": "ba731abbe3cbbacbcdd214cb90d4babc",
+    "semantic_hash": "ba731abbe3cbbacbcdd214cb90d4babc"
+  }
+}

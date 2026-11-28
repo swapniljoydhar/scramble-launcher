@@ -1,0 +1,21 @@
+// protobuf.gradle - Groovy configuration for protobuf plugin
+// Apply this in the project context to configure protobuf extension
+
+project.protobuf {
+    protoc {
+        artifact = 'com.google.protobuf:protoc:3.21.12'
+    }
+    plugins {
+        id('kotlin') {
+            artifact = 'com.google.protobuf:protobuf-kotlin:3.21.12'
+        }
+    }
+    generatedFilesBaseDir = file("$project.buildDir/generated/source/proto")
+    generateProtoTasks {
+        all().each { task ->
+            task.plugins {
+                id('kotlin')
+            }
+        }
+    }
+}

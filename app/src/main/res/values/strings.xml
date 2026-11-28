@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Scramble</string>
+    <string name="onboarding_welcome">Welcome to Scramble</string>
+    <string name="onboarding_handedness_title">Which hand do you hold your phone with?</string>
+    <string name="onboarding_anchors_title">Pick your anchors</string>
+    <string name="onboarding_anchors_subtitle">These stay pinned and never move</string>
+    <string name="onboarding_gesture_title">How do you open the app drawer?</string>
+    <string name="onboarding_preset_title">Choose your friction level</string>
+    <string name="preset_nudge">Nudge (default)</string>
+    <string name="preset_gym">Gym</string>
+    <string name="preset_focus">Focus</string>
+    <string name="gate_question">You reached for %s. What for?</string>
+    <string name="gate_chip_message">Message someone</string>
+    <string name="gate_chip_kill_time">Kill time</string>
+    <string name="gate_chip_habit">Habit</string>
+    <string name="gate_open_anyway">Open Anyway</string>
+    <string name="gate_last_time">Last time: %s</string>
+    <string name="gate_put_phone_down">Put phone down</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_dials">App Friction</string>
+    <string name="settings_anchors">Anchors</string>
+    <string name="settings_gesture">Drawer Gesture</string>
+    <string name="settings_session">Session Mode</string>
+    <string name="settings_grayscale">Grayscale Friction Apps</string>
+    <string name="settings_quiet">Quiet (Notification Digests)</string>
+    <string name="settings_icon_pack">Icon Pack</string>
+    <string name="settings_stats">Stats</string>
+    <string name="dial_anchor">Anchor</string>
+    <string name="dial_move">Move</string>
+    <string name="dial_ask">Ask</string>
+    <string name="dial_maze">Maze</string>
+    <string name="safe_mode_title">Scramble stopped working</string>
+    <string name="safe_mode_message">Scramble has crashed multiple times. Would you like to revert to your previous launcher?</string>
+    <string name="safe_mode_revert">Revert Launcher</string>
+    <string name="safe_mode_try_again">Try Again</string>
+</resources>
