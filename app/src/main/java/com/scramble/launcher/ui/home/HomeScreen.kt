@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -132,14 +133,8 @@ fun HomeScreen(
     var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     var placements by remember { mutableStateOf<List<Placement>>(emptyList()) }
     var anchors by remember { mutableStateOf<List<Anchor>>(emptyList()) }
-    val pageCount = maxOf(3, 1 + ((apps.size - anchors.size).coerceAtLeast(0) + 19) / 20)
-    val pagerState = rememberPagerState(pageCount = { pageCount })
-    val pagerFlingBehavior = PagerDefaults.flingBehavior(
-        state = pagerState,
-        pagerSnapDistance = PagerSnapDistance.atMost(3)
-    )
     var grayscaleEnabled by remember { mutableStateOf(false) }
-    var sessionSeed by remember { mutableStateOf(System.currentTimeMillis()) }
+    var sessionSeed by remember { mutableStateOf(viewModel.sessionSeed.value) }
     var manualPlacementOverrides by remember { mutableStateOf<Map<String, Placement>>(emptyMap()) }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -154,6 +149,16 @@ fun HomeScreen(
     var widgetProviders by remember { mutableStateOf<Map<Int, AppWidgetProviderInfo>>(emptyMap()) }
     var widgetPages by remember { mutableStateOf(widgetIds.associateWith(widgetController::getWidgetPage)) }
     var pendingWidgetPage by remember { mutableStateOf(0) }
+    val appPageCount = if (anchors.isEmpty()) 1 else
+        1 + ((apps.size - anchors.size).coerceAtLeast(0) + 19) / 20
+    val lastFolderPageCount = (folders.maxOfOrNull { it.page + 1 } ?: 1).coerceAtLeast(1)
+    val lastWidgetPageCount = (widgetPages.values.maxOrNull()?.plus(1) ?: 1).coerceAtLeast(1)
+    val pageCount = maxOf(appPageCount, lastFolderPageCount, lastWidgetPageCount)
+    val pagerState = rememberPagerState(pageCount = { pageCount })
+    val pagerFlingBehavior = PagerDefaults.flingBehavior(
+        state = pagerState,
+        pagerSnapDistance = PagerSnapDistance.atMost(3)
+    )
     val removeWidget: (Int) -> Unit = { widgetId ->
         widgetController.deleteWidgetId(widgetId)
         widgetIds = widgetIds - widgetId
@@ -222,16 +227,6 @@ fun HomeScreen(
         if (generatedPlacements.isNotEmpty()) {
             launch { viewModel.appRepository.savePlacements(generatedPlacements, sessionSeed) }
         }
-    }
-
-    // New scramble each time the user returns to Home (breaks positional muscle memory).
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) viewModel.reshuffle()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // Clean up widget host on dispose
@@ -1139,13 +1134,14 @@ fun CustomEdgeSwipeDetector(
                 .align(Alignment.BottomCenter)
                 .pointerInput(showDrawer) {
                     var totalDy = 0f
-                    detectDragGestures(
+                    detectVerticalDragGestures(
                         onDragStart = { totalDy = 0f },
-                        onDrag = { change, dragAmount ->
-                            totalDy += dragAmount.y
+                        onVerticalDrag = { change, dragAmount ->
+                            totalDy += dragAmount
                             change.consume()
                         },
-                        onDragEnd = { if (totalDy < -swipeThreshold.toPx()) showDrawer() }
+                        onDragEnd = { if (totalDy < -swipeThreshold.toPx()) showDrawer() },
+                        onDragCancel = { totalDy = 0f }
                     )
                 }
         )

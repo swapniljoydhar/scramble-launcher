@@ -23,8 +23,6 @@ import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.domain.model.Placement
 import com.scramble.launcher.domain.model.Zone
 import com.scramble.launcher.domain.repo.AppRepository
-import com.scramble.launcher.domain.geometry.GeometryEngine
-import com.scramble.launcher.domain.geometry.SessionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,9 +39,7 @@ import java.util.concurrent.Executors
 class AppRepositoryImpl(
     private val context: Context,
     private val db: ScrambleDatabase,
-    private val prefs: PreferencesRepository,
-    private val geometryEngine: GeometryEngine,
-    private val sessionManager: SessionManager
+    private val prefs: PreferencesRepository
 ) : AppRepository, LifecycleObserver {
 
     private val appDao = db.appDao()

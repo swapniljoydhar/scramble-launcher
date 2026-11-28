@@ -18,10 +18,10 @@
     "semantic_hash": "aaf09e60a72bfa3132811e0d4d6628a5"
   },
   "app/src/main/java/com/scramble/launcher/ScrambleApplication.kt": {
-    "mtime": 1795755162.5708356,
-    "seen": 1795792186.9746416,
-    "ast_hash": "6a97cdaaae87143cd67d6b4d07ba2c29",
-    "semantic_hash": "6a97cdaaae87143cd67d6b4d07ba2c29"
+    "mtime": 1795895143.7904353,
+    "seen": 1795895286.1772377,
+    "ast_hash": "92c98ba21815d29d498523b1c58cb0a4",
+    "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/data/database/AppDao.kt": {
     "mtime": 1795846707.3547873,
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/data/repo/AppRepositoryImpl.kt": {
-    "mtime": 1795846707.3557882,
-    "seen": 1795846852.9931483,
-    "ast_hash": "8e8c6ad50fb772ef3cc28d1a7b5336fd",
+    "mtime": 1795895152.3517246,
+    "seen": 1795895286.1772377,
+    "ast_hash": "95d9d711b44a0cbc46e7cc5f0f7d5c23",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/domain/geometry/GeometryEngine.kt": {
@@ -132,10 +132,10 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/domain/geometry/SessionManager.kt": {
-    "mtime": 1795776236.0969272,
-    "seen": 1795792186.9746416,
-    "ast_hash": "d206cf9e34248842e1aebcf58e94d779",
-    "semantic_hash": "d206cf9e34248842e1aebcf58e94d779"
+    "mtime": 1795895189.6291337,
+    "seen": 1795895286.1772377,
+    "ast_hash": "c8d3b7fcf9f50294c367d83a56def4b5",
+    "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/domain/model/Anchor.kt": {
     "mtime": 1795639368.6354523,
@@ -234,15 +234,15 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeScreen.kt": {
-    "mtime": 1795893329.3341136,
-    "seen": 1795893346.1180997,
-    "ast_hash": "2d971621b0f9b23b2b52364aaf57f759",
+    "mtime": 1795895239.4999907,
+    "seen": 1795895286.1772377,
+    "ast_hash": "dfa063a7d1ae4465225b5defccb016b7",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeViewModel.kt": {
-    "mtime": 1795846219.8978164,
-    "seen": 1795846852.9931483,
-    "ast_hash": "3c73efb1911da129f18de93dbc63ca86",
+    "mtime": 1795895368.7341797,
+    "seen": 1795895380.4315765,
+    "ast_hash": "3b4d79326817cd06c3c6f0131cdb2ff6",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingActivity.kt": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/settings/SettingsScreen.kt": {
-    "mtime": 1795888055.6630988,
-    "seen": 1795888108.2502358,
-    "ast_hash": "3fb468a6db6b34c3688482b24e923c16",
+    "mtime": 1795894393.432108,
+    "seen": 1795894401.1260114,
+    "ast_hash": "b919a0f63ad50e107b36e87c1776ffa0",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/theme/ScrambleTheme.kt": {

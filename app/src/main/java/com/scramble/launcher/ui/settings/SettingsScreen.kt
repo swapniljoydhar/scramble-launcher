@@ -89,6 +89,7 @@ fun SettingsScreen(
     onDismiss: () -> Unit = {}
 ) {
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
+    LaunchedEffect(viewModel) { viewModel.refreshStats() }
     val appContext = LocalContext.current
     var hasDigestPermission by remember {
         mutableStateOf(
@@ -414,12 +415,12 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Gated Launches/Day")
-                            Text("${state.stats.gatedLaunchesPerDay}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            Text("Continued to app · 7 days")
+                            Text("${state.stats.gatedOpensLast7Days}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         }
                         Column {
-                            Text("Loop Breaker Triggers")
-                            Text("${state.stats.loopBreakerTriggers}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            Text("Paused instead · 7 days")
+                            Text("${state.stats.totalAborts}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                     androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(top = 8.dp))
@@ -752,11 +753,9 @@ fun StatsDetailDialog(
             ) {
                 StatRow("Abort Rate", "${stats.abortRate}%")
                 StatRow("Bypass Rate", "${stats.bypassRate}%")
-                StatRow("Gated Launches/Day", stats.gatedLaunchesPerDay.toString())
-                StatRow("Loop Breaker Triggers", stats.loopBreakerTriggers.toString())
-                StatRow("Total Gated Opens", stats.totalGatedOpens.toString())
-                StatRow("Total Aborts", stats.totalAborts.toString())
-                StatRow("Total Bypasses", stats.totalBypasses.toString())
+                StatRow("Continued to app · 7 days", stats.gatedOpensLast7Days.toString())
+                StatRow("Paused instead · 7 days", stats.totalAborts.toString())
+                StatRow("Bypassed · 7 days", stats.totalBypasses.toString())
             }
         },
         confirmButton = {
@@ -937,9 +936,7 @@ data class SettingsUiState(
 data class Stats(
     val abortRate: Float = 0f,
     val bypassRate: Float = 0f,
-    val gatedLaunchesPerDay: Int = 0,
-    val loopBreakerTriggers: Int = 0,
-    val totalGatedOpens: Long = 0,
+    val gatedOpensLast7Days: Int = 0,
     val totalAborts: Long = 0,
     val totalBypasses: Long = 0
 )
@@ -957,7 +954,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     init {
         loadData()
         viewModelScope.launch { appRepository.refreshApps() }
-        loadStats()
     }
 
     private fun loadData() {
@@ -975,14 +971,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { prefs.iconSizeDp.collect { s -> _uiState.value = _uiState.value.copy(iconSizeDp = s) } }
     }
 
-    private fun loadStats() {
+    fun refreshStats() {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            val dayStart = now - TimeUnit.DAYS.toMillis(1)
             val weekStart = now - TimeUnit.DAYS.toMillis(7)
             
             // Get stats from GateLogDao
-            val todayLogs = gateLogDao.getLogsSince(dayStart)
             val weekLogs = gateLogDao.getLogsSince(weekStart)
             
             val totalGatedOpens = weekLogs.count { it.outcome == 0 }
@@ -992,16 +986,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             
             val abortRate = if (totalInteractions > 0) (totalAborts.toFloat() / totalInteractions * 100) else 0f
             val bypassRate = if (totalInteractions > 0) (totalBypasses.toFloat() / totalInteractions * 100) else 0f
-            val gatedLaunchesPerDay = (totalGatedOpens / 7).toInt()
-            val loopBreakerTriggers = weekLogs.count { it.outcome == 0 && it.timestamp > now - TimeUnit.MINUTES.toMillis(30) } // Simplified
-            
             _uiState.value = _uiState.value.copy(
                 stats = Stats(
                     abortRate = abortRate,
                     bypassRate = bypassRate,
-                    gatedLaunchesPerDay = gatedLaunchesPerDay,
-                    loopBreakerTriggers = loopBreakerTriggers,
-                    totalGatedOpens = totalGatedOpens.toLong(),
+                    gatedOpensLast7Days = totalGatedOpens,
                     totalAborts = totalAborts.toLong(),
                     totalBypasses = totalBypasses.toLong()
                 )

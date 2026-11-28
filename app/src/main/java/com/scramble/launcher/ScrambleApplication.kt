@@ -34,7 +34,8 @@ class ScrambleApplication : Application() {
         preferencesRepository = PreferencesRepository.getInstance(this)
         geometryEngine = GeometryEngine
         sessionManager = SessionManager(this, database, preferencesRepository)
-        appRepository = AppRepositoryImpl(this, database, preferencesRepository, geometryEngine, sessionManager)
+        sessionManager.startObserving()
+        appRepository = AppRepositoryImpl(this, database, preferencesRepository)
 
         // Populate the apps table so home/drawer/onboarding have data.
         ioScope.launch { appRepository.refreshApps() }
