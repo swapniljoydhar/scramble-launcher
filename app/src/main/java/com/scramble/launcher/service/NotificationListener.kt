@@ -1,176 +1,139 @@
 package com.scramble.launcher.service
 
 import android.app.Notification
-import android.app.PendingIntent
 import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
-import android.os.UserHandle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import androidx.work.WorkManager
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.data.database.NotificationMetadataDao
 import com.scramble.launcher.data.database.NotificationMetadataEntity
-import com.scramble.launcher.data.database.ScrambleDatabase
 import com.scramble.launcher.data.prefs.PreferencesRepository
-import com.scramble.launcher.ui.gate.GateActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class NotificationListener : NotificationListenerService() {
 
-    private lateinit var db: ScrambleDatabase
     private lateinit var metadataDao: NotificationMetadataDao
     private lateinit var prefs: PreferencesRepository
-    private val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val serviceJob = SupervisorJob()
+    private val ioScope = CoroutineScope(Dispatchers.IO + serviceJob)
     private val heldPackages = mutableSetOf<String>()
-    private var disconnectFlushPending = false
-    private var quietOptInPackagesCache = emptySet<String>()
-    private var packageManager: PackageManager? = null
+    private val heldPackagesMutex = Mutex()
+    private var disconnectFlushJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         val app = application as ScrambleApplication
-        db = app.getDatabase()
-        metadataDao = db.notificationMetadataDao()
+        metadataDao = app.getDatabase().notificationMetadataDao()
         prefs = app.getPreferencesRepository()
-        packageManager = application.packageManager
-        updateQuietOptInCache()
-    }
-
-    private fun updateQuietOptInCache() {
-        ioScope.launch {
-            quietOptInPackagesCache = prefs.quietOptInPackages.first()
-        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        val pkg = sbn.packageName
+        val packageName = sbn.packageName
         val notification = sbn.notification
 
-        if (!shouldHoldNotification(pkg, notification)) {
-            return
-        }
-
-        cancelNotification(sbn.key)
-
         ioScope.launch {
-            val existing = metadataDao.getMetadata(pkg)
-            val now = System.currentTimeMillis()
-            val updated = if (existing != null) {
-                existing.copy(
-                    count = existing.count + 1,
-                    lastTimestamp = now,
-                    firstTimestamp = if (existing.firstTimestamp == 0L) now else existing.firstTimestamp
-                )
-            } else {
-                NotificationMetadataEntity(
-                    packageName = pkg,
-                    count = 1,
-                    firstTimestamp = now,
-                    lastTimestamp = now
-                )
-            }
-            metadataDao.upsert(updated)
-            heldPackages.add(pkg)
-        }
-    }
+            // Read current preference StateFlows so Quiet changes take effect
+            // without waiting for this system service to reconnect.
+            val quietEnabled = prefs.quietEnabled.first()
+            val isOptedIn = packageName in prefs.quietOptInPackages.first()
+            val isPersonalProfile = sbn.user == Process.myUserHandle()
+            if (!shouldHoldNotification(notification, quietEnabled, isOptedIn, isPersonalProfile)) return@launch
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        val pkg = sbn.packageName
-        ioScope.launch {
-            val existing = metadataDao.getMetadata(pkg)
-            if (existing != null && existing.count > 0) {
-                metadataDao.upsert(existing.copy(count = existing.count - 1))
+            heldPackagesMutex.withLock {
+                val existing = metadataDao.getMetadata(packageName)
+                val now = System.currentTimeMillis()
+                val updated = if (existing != null) {
+                    existing.copy(
+                        count = existing.count + 1,
+                        firstTimestamp = if (existing.firstTimestamp == 0L) now else existing.firstTimestamp,
+                        lastTimestamp = now
+                    )
+                } else {
+                    NotificationMetadataEntity(
+                        packageName = packageName,
+                        count = 1,
+                        firstTimestamp = now,
+                        lastTimestamp = now
+                    )
+                }
+                metadataDao.upsert(updated)
+                heldPackages.add(packageName)
             }
+            // Persist first: if Android kills the listener between these calls,
+            // the notification still has a durable digest entry.
+            cancelNotification(sbn.key)
         }
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
-        disconnectFlushPending = false
-        updateQuietOptInCache()
+        disconnectFlushJob?.cancel()
+        disconnectFlushJob = null
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        ioScope.launch {
-            disconnectFlushPending = true
-            delay(5000)
-            if (disconnectFlushPending) {
-                flushHeldNotifications()
-                requestRebind(ComponentName(this@NotificationListener, NotificationListener::class.java))
-            }
+        disconnectFlushJob?.cancel()
+        disconnectFlushJob = ioScope.launch {
+            delay(DISCONNECT_FLUSH_DELAY_MS)
+            flushHeldNotifications()
+            requestRebind(ComponentName(this@NotificationListener, NotificationListener::class.java))
         }
     }
 
-    private fun shouldHoldNotification(pkg: String, notification: Notification): Boolean {
-        if (pkg !in quietOptInPackagesCache) return false
+    private fun shouldHoldNotification(
+        notification: Notification,
+        quietEnabled: Boolean,
+        isOptedIn: Boolean,
+        isPersonalProfile: Boolean
+    ): Boolean =
+        NotificationHoldPolicy.shouldHold(
+            quietEnabled = quietEnabled,
+            isOptedIn = isOptedIn,
+            isPersonalProfile = isPersonalProfile,
+            isOngoing = notification.flags and Notification.FLAG_ONGOING_EVENT != 0,
+            isForegroundService = notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
+            category = notification.category,
+            isGroupSummary = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+                notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+            hasBubble = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && notification.bubbleMetadata != null
+        )
 
-        // Exclude ongoing/foreground service notifications
-        if (notification.flags and Notification.FLAG_ONGOING_EVENT != 0) return false
-        if (notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0) return false
-
-        // Exclude specific categories
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (notification.category == Notification.CATEGORY_CALL) return false
-            if (notification.category == Notification.CATEGORY_NAVIGATION) return false
+    private suspend fun flushHeldNotifications() {
+        val packages = heldPackagesMutex.withLock {
+            heldPackages.toList().also { heldPackages.clear() }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            if (notification.category == "media") return false
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
-            if (notification.bubbleMetadata != null) return false
-        }
-
-        // Exclude work profile by default (check if package is from work profile)
-        if (isWorkProfilePackage(pkg)) return false
-
-        return true
-    }
-
-    private fun isWorkProfilePackage(packageName: String): Boolean {
-        val pm = packageManager
-        if (pm == null) return false
-        try {
-            val appInfo = pm.getApplicationInfo(packageName, 0)
-            // Check if the app is from a different user (work profile)
-            // Use UserHandle to compare user IDs
-            val currentUser = Process.myUserHandle()
-            val appUser = UserHandle.getUserHandleForUid(appInfo.uid)
-            return !currentUser.equals(appUser)
-        } catch (e: PackageManager.NameNotFoundException) {
-            return false
-        }
-    }
-
-    private fun flushHeldNotifications() {
-        if (heldPackages.isEmpty()) return
-
-        ioScope.launch {
-            val metadataList = heldPackages.mapNotNull { metadataDao.getMetadata(it) }
-            if (metadataList.isNotEmpty()) {
-                val workManager = WorkManager.getInstance(this@NotificationListener)
-                DigestWorker.scheduleImmediateDigest(this@NotificationListener, metadataList)
-            }
-            heldPackages.clear()
+        val hasHeldMetadata = packages.any { (metadataDao.getMetadata(it)?.count ?: 0) > 0 }
+        if (hasHeldMetadata) {
+            val quietStillEnabled = prefs.quietEnabled.first()
+            DigestWorker.scheduleImmediateDigest(this, deliverWhenQuietDisabled = !quietStillEnabled)
         }
     }
 
     fun clearPackageMetadata(packageName: String) {
         ioScope.launch {
             metadataDao.clearMetadata(packageName)
-            heldPackages.remove(packageName)
+            heldPackagesMutex.withLock { heldPackages.remove(packageName) }
         }
+    }
+
+    override fun onDestroy() {
+        disconnectFlushJob?.cancel()
+        serviceJob.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val DISCONNECT_FLUSH_DELAY_MS = 5_000L
     }
 }

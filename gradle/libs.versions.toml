@@ -15,10 +15,10 @@ coroutinesTest = "1.8.0"
 coroutinesAndroid = "1.8.0"
 robolectric = "4.11"
 testCore = "1.6.1"
-testRunner = "1.5.3"
-testJunit = "1.1.6"
+testRunner = "1.6.2"
+testJunit = "1.2.1"
 espresso = "3.5.1"
-uiTest = "1.5.4"
+uiTest = "1.7.1"
 uiautomator = "2.3.0"
 appcompat = "1.7.0"
 
@@ -58,7 +58,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutinesAndroid" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }
-androidx-test-runner = { group = "androidx.test", name = "test-runner", version.ref = "testRunner" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "testRunner" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "testJunit" }
 androidx-test-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4", version.ref = "uiTest" }

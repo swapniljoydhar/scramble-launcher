@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -138,6 +139,7 @@ fun HomeScreen(
     val folderStore = remember { HomeFolderStore(context) }
     var folders by remember { mutableStateOf(folderStore.load()) }
     var pendingLaunchApp by remember { mutableStateOf<AppInfo?>(null) }
+    val anchorPackageNames = remember(anchors) { anchors.mapTo(mutableSetOf()) { it.packageName } }
     
     // Widget host controller - persists across recompositions
     val widgetController = remember { WidgetHostController(context) }
@@ -153,7 +155,9 @@ fun HomeScreen(
     }
 
     val launchOrGate: (AppInfo) -> Unit = { app ->
-        if (app.frictionDial == AppDial.ASK || app.frictionDial == AppDial.MAZE) {
+        if (app.packageName !in anchorPackageNames &&
+            app.frictionDial in setOf(AppDial.ASK, AppDial.MAZE)
+        ) {
             pendingLaunchApp = app
             gateViewModel.openGate(app.packageName)
         } else {
@@ -240,7 +244,6 @@ fun HomeScreen(
     }
 
     val anchorPkgs = anchors.map { it.packageName }.toSet()
-    val anchorApps = apps.filter { app -> app.packageName in anchorPkgs }
     val frictionApps = apps.filter { app -> app.packageName !in anchorPkgs }
 
     // Use generated placements from GeometryEngine, fall back to database placements
@@ -398,12 +401,27 @@ fun HomeScreen(
                         )
                     }
                     androidx.compose.material3.IconButton(
-                        onClick = { showSettings = true },
+                        onClick = {
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+                            }
+                        },
                         modifier = Modifier.size(40.dp)
                     ) {
                         androidx.compose.material3.Icon(
                             Icons.Filled.Settings,
-                            contentDescription = "Settings",
+                            contentDescription = "System settings",
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    androidx.compose.material3.IconButton(
+                        onClick = { showSettings = true },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        androidx.compose.material3.Icon(
+                            Icons.Filled.Tune,
+                            contentDescription = "Launcher settings",
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             modifier = Modifier.size(20.dp)
                         )
@@ -422,8 +440,8 @@ fun HomeScreen(
                         flingBehavior = pagerFlingBehavior
                     ) { currentPage ->
                         if (currentPage == 0) PageOneContent(
-                            anchorApps = anchorApps,
-                            frictionApps = emptyList(),
+                            apps = apps,
+                            folders = folders,
                             placements = effectivePlacements,
                             grayscaleEnabled = grayscaleEnabled,
                             onAppClick = { app ->
@@ -433,6 +451,12 @@ fun HomeScreen(
                             onCreateFolder = { app1, app2 ->
                                 createFolder(app1, app2)
                             },
+                            onFolderClick = { folder ->
+                                selectedFolder = folder
+                                selectedFolderApps = apps.filter { it.packageName in folder.packageNames }
+                                showFolder = true
+                            },
+                            onChooseHomeApps = { showSettings = true },
                             widgetIds = widgetIds,
                             widgetPages = widgetPages,
                             widgetProviders = widgetProviders,
@@ -502,7 +526,7 @@ fun HomeScreen(
 
             // Dock
             Dock(
-                apps = anchorApps,
+                apps = emptyList(),
                 onAppClick = { launchOrGate(it) },
                 onAppLongClick = { longPressApp = it },
                 packagesWithUnread = packagesWithUnread,
@@ -771,13 +795,15 @@ fun Dock(
 
 @Composable
 fun PageOneContent(
-    anchorApps: List<AppInfo>,
-    frictionApps: List<AppInfo>,
+    apps: List<AppInfo>,
+    folders: List<HomeFolder>,
     placements: List<Placement>,
     grayscaleEnabled: Boolean,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
+    onFolderClick: (HomeFolder) -> Unit,
+    onChooseHomeApps: () -> Unit,
     widgetIds: Set<Int>,
     widgetPages: Map<Int, Int>,
     widgetProviders: Map<Int, AppWidgetProviderInfo>,
@@ -811,11 +837,41 @@ fun PageOneContent(
             }
         }
 
-        // Page 1 is the protected landing page: only user-chosen anchors belong
-        // here. Friction apps start on later pages so their placement itself
-        // creates the intended extra step before launch.
-        // Keep the landing canvas for widgets; anchors live in the dock below.
-        Spacer(modifier = Modifier.weight(1f))
+        if (apps.isNotEmpty() && placements.none { it.page == 0 && it.zone == Zone.HOT }) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("Make this page yours", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Choose the apps you want within one tap. Your other apps stay in the drawer and keep their friction settings.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(18.dp))
+                androidx.compose.material3.Button(onClick = onChooseHomeApps) {
+                    Text("Choose home apps")
+                }
+            }
+        } else {
+            AppGrid(
+                apps = apps,
+                placements = placements,
+                currentPage = 0,
+                zone = Zone.HOT,
+                grayscaleEnabled = grayscaleEnabled,
+                onAppClick = onAppClick,
+                onAppLongClick = onAppLongClick,
+                onCreateFolder = onCreateFolder,
+                folders = folders,
+                onFolderClick = onFolderClick,
+                packagesWithUnread = packagesWithUnread,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -997,8 +1053,13 @@ fun launchApp(context: android.content.Context, app: AppInfo) {
             userManager?.userProfiles?.firstOrNull { it != currentUser }
         } else currentUser
         if (targetUser != null) {
-            runCatching { launcherApps.startMainActivity(component, targetUser, null, null) }
-                .onSuccess { return }
+            val started = runCatching {
+                launcherApps.startMainActivity(component, targetUser, null, null)
+            }.isSuccess
+            if (started) {
+                clearNotificationMetadata(context, app.packageName)
+                return
+            }
         }
     }
     val launch = context.packageManager.getLaunchIntentForPackage(app.packageName)
@@ -1008,7 +1069,18 @@ fun launchApp(context: android.content.Context, app: AppInfo) {
                 setComponent(it)
             }
         }
-    launch?.let { it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK); runCatching { context.startActivity(it) } }
+    val started = launch?.let {
+        it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(it) }.isSuccess
+    } ?: false
+    if (started) clearNotificationMetadata(context, app.packageName)
+}
+
+private fun clearNotificationMetadata(context: android.content.Context, packageName: String) {
+    val app = context.applicationContext as? com.scramble.launcher.ScrambleApplication ?: return
+    app.getIoScope().launch {
+        app.getDatabase().notificationMetadataDao().clearMetadata(packageName)
+    }
 }
 
 @Composable

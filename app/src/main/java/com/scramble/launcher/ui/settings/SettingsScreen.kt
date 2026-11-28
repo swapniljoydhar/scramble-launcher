@@ -1,8 +1,14 @@
 package com.scramble.launcher.ui.settings
 
 import android.app.Application
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +89,15 @@ fun SettingsScreen(
 ) {
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val appContext = LocalContext.current
+    var hasDigestPermission by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasDigestPermission = granted }
     val installedIconPacks by produceState<List<IconPackInfo>>(emptyList(), appContext) {
         value = withContext(Dispatchers.IO) {
             IconPackManager.getInstance(appContext).installedPacks()
@@ -163,7 +178,12 @@ fun SettingsScreen(
                 }
 
                 // Drawer Gesture
-                SettingsSection(title = "Drawer Gesture") {
+                SettingsSection(title = "Drawer gestures · M3 preview") {
+                    Text(
+                        "M1 standard: swipe up to open the drawer. Custom edge gestures are still in progress for M3.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -255,18 +275,41 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                         )
+                        Text(
+                            text = "Only app names and notification counts are stored. Notification text is never saved.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        )
+                        Button(onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasDigestPermission) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, appContext.packageName)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                runCatching { appContext.startActivity(intent) }
+                            }
+                        }) {
+                            Text(if (hasDigestPermission) "Manage digest notifications" else "Allow digest notifications")
+                        }
                         Button(onClick = {
                             val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            appContext.startActivity(intent)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { appContext.startActivity(intent) }
                         }) {
-                            Text("Grant Notification Access")
+                            Text("Grant notification listener access")
                         }
                     }
                 }
 
                 // Icon Pack
-                SettingsSection(title = "App icons") {
+                SettingsSection(title = "App icons · M3 preview") {
+                    Text(
+                        "Icon packs and icon normalization are in progress for M3. MI Themes continues to control system apps, fonts, lock screen and system UI; Scramble controls its own home and drawer icons.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -982,6 +1025,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             prefs.setQuietEnabled(enabled)
             _uiState.value = _uiState.value.copy(quietEnabled = enabled)
+            if (enabled) {
+                com.scramble.launcher.service.DigestWorker.scheduleDigestWorkers(getApplication())
+            } else {
+                com.scramble.launcher.service.DigestWorker.cancelDigestWorkers(getApplication())
+                com.scramble.launcher.service.DigestWorker.scheduleImmediateDigest(
+                    getApplication(),
+                    deliverWhenQuietDisabled = true
+                )
+            }
         }
     }
 

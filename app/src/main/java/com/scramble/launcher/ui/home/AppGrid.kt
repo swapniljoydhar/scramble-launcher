@@ -101,7 +101,13 @@ fun AppGrid(
         items(pageApps.filterNot { it.packageName in folderPackages }, key = { "app_${it.packageName}" }) { app ->
             val placement = placementMap[app.packageName]
             val isInZone = placement?.zone == zone
-            val grayscale = grayscaleEnabled && app.frictionDial != com.scramble.launcher.domain.model.AppDial.ANCHOR && isInZone
+            val grayscale = grayscaleEnabled &&
+                zone == Zone.COLD &&
+                app.frictionDial in setOf(
+                    com.scramble.launcher.domain.model.AppDial.ASK,
+                    com.scramble.launcher.domain.model.AppDial.MAZE
+                ) &&
+                isInZone
 
             val iconModifier = androidx.compose.ui.Modifier
                 .fillMaxWidth()
