@@ -140,6 +140,8 @@ fun HomeScreen(
     )
     var grayscaleEnabled by remember { mutableStateOf(false) }
     var sessionSeed by remember { mutableStateOf(System.currentTimeMillis()) }
+    var manualPlacementOverrides by remember { mutableStateOf<Map<String, Placement>>(emptyMap()) }
+    val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val folderStore = remember { HomeFolderStore(context) }
     var folders by remember { mutableStateOf(folderStore.load()) }
@@ -245,6 +247,24 @@ fun HomeScreen(
     // Use generated placements from GeometryEngine, fall back to database placements
     val effectivePlacements = remember(placements, generatedPlacements) {
         if (generatedPlacements.isNotEmpty()) generatedPlacements else placements
+    }.map { placement -> manualPlacementOverrides[placement.packageName] ?: placement }
+
+    LaunchedEffect(sessionSeed) { manualPlacementOverrides = emptyMap() }
+
+    val reorderApps: (AppInfo, AppInfo) -> Unit = { first, second ->
+        val firstPlacement = effectivePlacements.firstOrNull { it.packageName == first.packageName }
+        val secondPlacement = effectivePlacements.firstOrNull { it.packageName == second.packageName }
+        if (firstPlacement != null && secondPlacement != null && firstPlacement.page == secondPlacement.page) {
+            val updated = effectivePlacements.map { placement ->
+                when (placement.packageName) {
+                    first.packageName -> placement.copy(row = secondPlacement.row, col = secondPlacement.col)
+                    second.packageName -> placement.copy(row = firstPlacement.row, col = firstPlacement.col)
+                    else -> placement
+                }
+            }
+            manualPlacementOverrides = updated.associateBy { it.packageName }
+            scope.launch { viewModel.appRepository.savePlacements(updated, sessionSeed) }
+        }
     }
 
     // Observe gate state
@@ -273,7 +293,6 @@ fun HomeScreen(
     }
 
     // Variables for folder drag-out handling
-    val scope = rememberCoroutineScope()
     val currentPlacements = viewModel.placements.collectAsStateWithLifecycle(initialValue = emptyList()).value
     val currentSeed = viewModel.sessionSeed.collectAsStateWithLifecycle(initialValue = System.currentTimeMillis()).value
     val currentPlacementsForDialog = viewModel.placements.collectAsStateWithLifecycle(initialValue = emptyList()).value
@@ -457,6 +476,7 @@ fun HomeScreen(
                             onCreateFolder = { app1, app2 ->
                                 createFolder(app1, app2)
                             },
+                            onReorderApps = reorderApps,
                             onFolderClick = { folder ->
                                 selectedFolder = folder
                                 selectedFolderApps = apps.filter { it.packageName in folder.packageNames }
@@ -483,6 +503,7 @@ fun HomeScreen(
                             onCreateFolder = { app1, app2 ->
                                 createFolder(app1, app2)
                             },
+                            onReorderApps = reorderApps,
                             folders = folders,
                             onFolderClick = { folder ->
                                 selectedFolder = folder
@@ -817,6 +838,7 @@ fun PageOneContent(
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
+    onReorderApps: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     onFolderClick: (HomeFolder) -> Unit,
     onChooseHomeApps: () -> Unit,
     widgetIds: Set<Int>,
@@ -881,6 +903,7 @@ fun PageOneContent(
                 onAppClick = onAppClick,
                 onAppLongClick = onAppLongClick,
                 onCreateFolder = onCreateFolder,
+                onReorderApps = onReorderApps,
                 folders = folders,
                 onFolderClick = onFolderClick,
                 packagesWithUnread = packagesWithUnread,
@@ -1006,6 +1029,7 @@ fun PageContent(
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
+    onReorderApps: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     folders: List<HomeFolder>,
     onFolderClick: (HomeFolder) -> Unit,
     widgetIds: Set<Int>,
@@ -1047,6 +1071,7 @@ fun PageContent(
                 onAppClick = onAppClick,
                 onAppLongClick = onAppLongClick,
                 onCreateFolder = onCreateFolder,
+                onReorderApps = onReorderApps,
                 folders = folders,
                 onFolderClick = onFolderClick,
                 packagesWithUnread = packagesWithUnread,

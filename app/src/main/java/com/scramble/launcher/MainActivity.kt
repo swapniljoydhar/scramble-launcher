@@ -7,6 +7,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.graphics.Rect
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.IntentCompat
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
@@ -83,12 +84,20 @@ class MainActivity : AppCompatActivity() {
     private fun handleShortcutIntent(intent: Intent) {
         // Check if this is a shortcut launch via LauncherApps.startShortcut
         // The intent will have the package name and shortcut ID as extras
+        val shortcutIntent = IntentCompat.getParcelableExtra(
+            intent,
+            Intent.EXTRA_SHORTCUT_INTENT,
+            Intent::class.java
+        )
         val packageName = intent.getStringExtra("android.intent.extra.shortcut.PACKAGE_NAME")
-            ?: intent.getStringExtra("android.intent.extra.shortcut.INTENT")?.let { (it as Intent).`package` }
+            ?: shortcutIntent?.`package`
+            ?: shortcutIntent?.component?.packageName
         
         val shortcutId = intent.getStringExtra("android.intent.extra.shortcut.ID")
         
-        if (packageName != null && shortcutId != null) {
+        if (!packageName.isNullOrBlank() && packageName.length <= 255 &&
+            !shortcutId.isNullOrBlank() && shortcutId.length <= 255
+        ) {
             // This is a shortcut launch - check if we need to gate it
             CoroutineScope(Dispatchers.IO).launch {
                 val appRepository = (application as ScrambleApplication).getAppRepository()

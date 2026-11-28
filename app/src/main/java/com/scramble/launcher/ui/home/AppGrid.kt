@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +58,7 @@ fun AppGrid(
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
+    onReorderApps: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     folders: List<HomeFolder> = emptyList(),
     onFolderClick: (HomeFolder) -> Unit = {},
     packagesWithUnread: Set<String> = emptySet(),
@@ -70,7 +70,7 @@ fun AppGrid(
     val placementMap = placements.associateBy { it.packageName }
     val pageApps = apps.filter { app ->
         placementMap[app.packageName]?.page == currentPage
-    }
+    }.sortedWith(compareBy({ placementMap[it.packageName]?.row ?: Int.MAX_VALUE }, { placementMap[it.packageName]?.col ?: Int.MAX_VALUE }))
     val pageFolders = folders.filter { it.page == currentPage }
     val folderPackages = folders.flatMapTo(mutableSetOf()) { it.packageNames }
 
@@ -79,15 +79,20 @@ fun AppGrid(
     var dragOffsetY by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
     var targetApp by remember { mutableStateOf<AppInfo?>(null) }
+    var targetEnteredAt by remember { mutableStateOf(0L) }
     val itemBounds = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
 
     fun updateDropTarget() {
         val app = draggedApp ?: return
         val origin = itemBounds[app.packageName] ?: return
         val center = origin.center + androidx.compose.ui.geometry.Offset(dragOffsetX, dragOffsetY)
-        targetApp = pageApps.firstOrNull { other ->
+        val nextTarget = pageApps.firstOrNull { other ->
             other.packageName != app.packageName &&
                 itemBounds[other.packageName]?.contains(center) == true
+        }
+        if (nextTarget?.packageName != targetApp?.packageName) {
+            targetApp = nextTarget
+            targetEnteredAt = android.os.SystemClock.uptimeMillis()
         }
     }
 
@@ -114,14 +119,6 @@ fun AppGrid(
                 .onGloballyPositioned { coords ->
                     itemBounds[app.packageName] = coords.boundsInParent()
                 }
-                .pointerInput(app) {
-                    detectTapGestures(
-                        onTap = {
-                            onAppClick(app)
-                        }
-                    )
-                }
-
             val dragModifier = iconModifier
                 .pointerInput(app) {
                     var moved = false
@@ -132,6 +129,7 @@ fun AppGrid(
                             moved = false
                             dragOffsetX = 0f
                             dragOffsetY = 0f
+                            targetEnteredAt = android.os.SystemClock.uptimeMillis()
                         },
                         onDrag = { change, dragAmount ->
                             if (kotlin.math.abs(dragAmount.x) + kotlin.math.abs(dragAmount.y) > 24f) moved = true
@@ -146,7 +144,11 @@ fun AppGrid(
                             } else {
                                 targetApp?.let { target ->
                                     if (app.packageName != target.packageName) {
-                                        onCreateFolder(app, target)
+                                        if (android.os.SystemClock.uptimeMillis() - targetEnteredAt >= 550L) {
+                                            onCreateFolder(app, target)
+                                        } else {
+                                            onReorderApps(app, target)
+                                        }
                                     }
                                 }
                             }
@@ -155,6 +157,7 @@ fun AppGrid(
                             dragOffsetX = 0f
                             dragOffsetY = 0f
                             targetApp = null
+                            targetEnteredAt = 0L
                         },
                         onDragCancel = {
                             isDragging = false
@@ -162,9 +165,11 @@ fun AppGrid(
                             dragOffsetX = 0f
                             dragOffsetY = 0f
                             targetApp = null
+                            targetEnteredAt = 0L
                         }
                     )
                 }
+                .clickable(onClick = { onAppClick(app) })
 
             Box(modifier = dragModifier) {
                 // Drop target indicator
@@ -182,12 +187,12 @@ fun AppGrid(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Add,
-                                contentDescription = "Create folder",
+                                contentDescription = "Drop to move or hold to create folder",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(32.dp)
                             )
                             Text(
-                                text = "Drop to create folder",
+                                text = if (android.os.SystemClock.uptimeMillis() - targetEnteredAt >= 550L) "Release to create folder" else "Release to swap · hold for folder",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )

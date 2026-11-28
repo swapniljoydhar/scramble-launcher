@@ -222,9 +222,9 @@
     "semantic_hash": "771ac61691a0b614e6504bd06b7587db"
   },
   "app/src/main/java/com/scramble/launcher/ui/home/AppGrid.kt": {
-    "mtime": 1795879773.8527262,
-    "seen": 1795883851.9789581,
-    "ast_hash": "3d7842fd05cd770a5412164bbd79a8ba",
+    "mtime": 1795893329.3481143,
+    "seen": 1795893346.1180997,
+    "ast_hash": "ee4c51b301d1bb0fc974ca89367397fd",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/AppIcon.kt": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeScreen.kt": {
-    "mtime": 1795889023.1754384,
-    "seen": 1795889292.8556721,
-    "ast_hash": "6c8f7e10ca56dd998ac0f9f29fb4976f",
+    "mtime": 1795893329.3341136,
+    "seen": 1795893346.1180997,
+    "ast_hash": "2d971621b0f9b23b2b52364aaf57f759",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeViewModel.kt": {
@@ -246,21 +246,21 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingActivity.kt": {
-    "mtime": 1795888536.671107,
-    "seen": 1795888574.9337616,
-    "ast_hash": "d6b4fa67fab5b2db13637f62103fb988",
+    "mtime": 1795889623.2076094,
+    "seen": 1795889642.4759061,
+    "ast_hash": "2ee8f71af52627f6800e4193d9bc6b7e",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingScreen.kt": {
-    "mtime": 1795888536.6731253,
-    "seen": 1795888574.9337616,
-    "ast_hash": "a88de4ac1b5f85eef6f3cf78794049b9",
+    "mtime": 1795889623.2106113,
+    "seen": 1795889642.4759061,
+    "ast_hash": "b3807602959226581de9432810e128c8",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingViewModel.kt": {
-    "mtime": 1795887905.510414,
-    "seen": 1795888108.2502358,
-    "ast_hash": "a338d505a2b958f9ee37bcee89718f29",
+    "mtime": 1795889623.2096112,
+    "seen": 1795889642.4759061,
+    "ast_hash": "40816cfac4fc82874b853af68bb0eedf",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/settings/SettingsScreen.kt": {
