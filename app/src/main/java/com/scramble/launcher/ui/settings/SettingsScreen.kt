@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -105,6 +106,7 @@ fun SettingsScreen(
         }
     }
     var showAnchorPicker by remember { mutableStateOf(false) }
+    var showDockPicker by remember { mutableStateOf(false) }
     var showIconPackPicker by remember { mutableStateOf(false) }
     var showStatsDetail by remember { mutableStateOf(false) }
     var showFrictionManager by remember { mutableStateOf(false) }
@@ -178,10 +180,24 @@ fun SettingsScreen(
                     }
                 }
 
-                // Drawer Gesture
-                SettingsSection(title = "Drawer gestures · M3 preview") {
+                SettingsSection(title = "Home dock · M1") {
                     Text(
-                        "M1 standard: swipe up to open the drawer. Custom edge gestures are still in progress for M3.",
+                        "Keep up to five apps beside the always available app drawer button.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val selectedDockApps = state.apps.filter { it.packageName in state.dockApps }
+                    Text(
+                        if (selectedDockApps.isEmpty()) "No apps selected" else selectedDockApps.joinToString(" · ") { it.label },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Button(onClick = { showDockPicker = true }) { Text("Choose dock apps") }
+                }
+
+                // Drawer Gesture
+                SettingsSection(title = "App drawer") {
+                    Text(
+                        "Open the drawer with either swipe-up or the fixed dock button. The edge gesture is an optional extra.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -191,13 +207,9 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Swipe Up")
-                            Text("Standard gesture from bottom", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Swipe up")
+                            Text("Always available", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(
-                            checked = state.drawerGesture == DrawerGesture.SWIPE_UP,
-                            onCheckedChange = { if (it) viewModel.setDrawerGesture(DrawerGesture.SWIPE_UP) }
-                        )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -205,8 +217,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Custom Edge")
-                            Text("Edge swipe gesture", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Edge swipe")
+                            Text("Add an edge swipe shortcut", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(
                             checked = state.drawerGesture == DrawerGesture.CUSTOM_EDGE,
@@ -474,6 +486,38 @@ fun SettingsScreen(
             availableApps = state.apps.filter { it.packageName !in state.anchors.map { it.packageName }.toSet() },
             iconPack = state.iconPack,
             iconPackPackage = state.iconPackPackage
+        )
+    }
+
+    if (showDockPicker) {
+        AlertDialog(
+            onDismissRequest = { showDockPicker = false },
+            title = { Text("Choose dock apps") },
+            text = {
+                Column {
+                    Text("Select up to five. The drawer button stays in the dock.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LazyColumn(modifier = Modifier.height(420.dp)) {
+                        items(state.apps.size) { index ->
+                            val app = state.apps[index]
+                            val selected = app.packageName in state.dockApps
+                            val canSelect = selected || state.dockApps.size < 5
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = canSelect) { viewModel.toggleDockApp(app.packageName) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AppIcon(app = app, size = 36.dp)
+                                Text(app.label, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                                Checkbox(checked = selected, onCheckedChange = { if (canSelect) viewModel.toggleDockApp(app.packageName) })
+                            }
+                        }
+                        if (state.apps.isEmpty()) item { Text("Loading installed apps…", modifier = Modifier.padding(16.dp)) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDockPicker = false }) { Text("Done") } }
         )
     }
 
@@ -876,6 +920,7 @@ fun isMessagingApp(app: AppInfo): Boolean {
 
 data class SettingsUiState(
     val apps: List<AppInfo> = emptyList(),
+    val dockApps: List<String> = emptyList(),
     val dials: Map<String, AppDial> = emptyMap(),
     val anchors: List<Anchor> = emptyList(),
     val drawerGesture: DrawerGesture = DrawerGesture.SWIPE_UP,
@@ -918,6 +963,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private fun loadData() {
         viewModelScope.launch { appRepository.allApps.collect { apps -> _uiState.value = _uiState.value.copy(apps = apps) } }
         viewModelScope.launch { prefs.dials.collect { d -> _uiState.value = _uiState.value.copy(dials = d) } }
+        viewModelScope.launch { prefs.dockApps.collect { packages -> _uiState.value = _uiState.value.copy(dockApps = packages) } }
         viewModelScope.launch { prefs.anchors.collect { a -> _uiState.value = _uiState.value.copy(anchors = a) } }
         viewModelScope.launch { prefs.drawerGesture.collect { g -> _uiState.value = _uiState.value.copy(drawerGesture = g) } }
         viewModelScope.launch { prefs.sessionMode.collect { m -> _uiState.value = _uiState.value.copy(sessionMode = m) } }
@@ -968,6 +1014,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             prefs.setDial(packageName, dial)
             _uiState.value = _uiState.value.copy(dials = _uiState.value.dials + (packageName to dial))
         }
+    }
+
+    fun toggleDockApp(packageName: String) {
+        val selected = _uiState.value.dockApps.toMutableList()
+        if (packageName in selected) selected.remove(packageName)
+        else if (selected.size < 5) selected.add(packageName)
+        viewModelScope.launch { prefs.setDockApps(selected) }
     }
 
     fun reorderAnchors(from: Int, to: Int) {

@@ -114,9 +114,9 @@
     "semantic_hash": "ce0011df3920edbfd5cc9b161e4b107e"
   },
   "app/src/main/java/com/scramble/launcher/data/prefs/PreferencesRepository.kt": {
-    "mtime": 1795876957.2859266,
-    "seen": 1795877473.9901562,
-    "ast_hash": "88f10d2b992e720aecddae1d3dad9250",
+    "mtime": 1795887905.5094118,
+    "seen": 1795888108.2502358,
+    "ast_hash": "aa407e85b04501e7b7c8dfbdb185c5cb",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/data/repo/AppRepositoryImpl.kt": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/drawer/AppDrawer.kt": {
-    "mtime": 1795877185.8652956,
-    "seen": 1795877473.9901562,
-    "ast_hash": "622b072f03b8b1e0fbd2bdc9d1e78b0e",
+    "mtime": 1795886723.7218003,
+    "seen": 1795886737.9146113,
+    "ast_hash": "f906210a0301616122de2f0c0c968933",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/folder/FolderScreen.kt": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeScreen.kt": {
-    "mtime": 1795885030.0110612,
-    "seen": 1795885314.3962717,
-    "ast_hash": "66a67336641841c45a1643b267ace935",
+    "mtime": 1795888044.3235252,
+    "seen": 1795888108.2502358,
+    "ast_hash": "6c6a5b2f5353f4bd0c844d9c703a6037",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeViewModel.kt": {
@@ -258,15 +258,15 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingViewModel.kt": {
-    "mtime": 1795846235.8792722,
-    "seen": 1795846852.9931483,
-    "ast_hash": "7f5d96e4ba5fc5516f5f1821b3f7a797",
+    "mtime": 1795887905.510414,
+    "seen": 1795888108.2502358,
+    "ast_hash": "a338d505a2b958f9ee37bcee89718f29",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/settings/SettingsScreen.kt": {
-    "mtime": 1795886180.0719557,
-    "seen": 1795886199.209566,
-    "ast_hash": "1d6fc7cac3fb73c068bbf33c374363e8",
+    "mtime": 1795888055.6630988,
+    "seen": 1795888108.2502358,
+    "ast_hash": "3fb468a6db6b34c3688482b24e923c16",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/theme/ScrambleTheme.kt": {
@@ -287,47 +287,11 @@
     "ast_hash": "1956261bf42f6e49682565743647a20e",
     "semantic_hash": "1956261bf42f6e49682565743647a20e"
   },
-  "build_graph.py": {
-    "mtime": 1795609829.697499,
-    "seen": 1795792186.9746416,
-    "ast_hash": "b883f82b7946aac4be5500566cdfaf76",
-    "semantic_hash": "b883f82b7946aac4be5500566cdfaf76"
-  },
-  "detect.py": {
-    "mtime": 1795609692.4271345,
-    "seen": 1795792186.9746416,
-    "ast_hash": "f0a0aa22b9e5fb5d070e9574643c4dbc",
-    "semantic_hash": "f0a0aa22b9e5fb5d070e9574643c4dbc"
-  },
-  "extract_ast.py": {
-    "mtime": 1795609732.2661161,
-    "seen": 1795792186.9746416,
-    "ast_hash": "56cd21f4068a7f90da305692c4699158",
-    "semantic_hash": "56cd21f4068a7f90da305692c4699158"
-  },
-  "generate_html.py": {
-    "mtime": 1795609997.5984385,
-    "seen": 1795792186.9746416,
-    "ast_hash": "4b99754557e28f27167c82ab584a241b",
-    "semantic_hash": "4b99754557e28f27167c82ab584a241b"
-  },
   "gradlew": {
     "mtime": 1795604655.2304509,
     "seen": 1795792186.9746416,
     "ast_hash": "b67576858445100f24464c2b119133b9",
     "semantic_hash": "b67576858445100f24464c2b119133b9"
-  },
-  "label_communities.py": {
-    "mtime": 1795609933.2087562,
-    "seen": 1795792186.9746416,
-    "ast_hash": "e6356ae034c3c4e0877a4fd7577ed3c5",
-    "semantic_hash": "e6356ae034c3c4e0877a4fd7577ed3c5"
-  },
-  "merge_extract.py": {
-    "mtime": 1795609803.5531642,
-    "seen": 1795792186.9746416,
-    "ast_hash": "a8eb7dcff518afa9364a977bb1b18fb5",
-    "semantic_hash": "a8eb7dcff518afa9364a977bb1b18fb5"
   },
   "settings.gradle.kts": {
     "mtime": 1795709071.551666,
@@ -371,30 +335,6 @@
     "ast_hash": "ba731abbe3cbbacbcdd214cb90d4babc",
     "semantic_hash": "ba731abbe3cbbacbcdd214cb90d4babc"
   },
-  "device-drawer.png": {
-    "mtime": 1795843763.6438158,
-    "seen": 1795844201.696593,
-    "ast_hash": "762bcabd9232414d9c49ea3ed14643d7",
-    "semantic_hash": ""
-  },
-  "device-home.png": {
-    "mtime": 1795843751.7963827,
-    "seen": 1795844201.696593,
-    "ast_hash": "98398adfd018eb55fb13ad1b33d38c18",
-    "semantic_hash": ""
-  },
-  "device-page2.png": {
-    "mtime": 1795844258.7758546,
-    "seen": 1795844338.4278502,
-    "ast_hash": "40c91eeb01ea8503b25233a0610528fb",
-    "semantic_hash": ""
-  },
-  "device-settings.png": {
-    "mtime": 1795844645.461657,
-    "seen": 1795844835.4492428,
-    "ast_hash": "538786a358ad45a70e555334aa10f1bb",
-    "semantic_hash": ""
-  },
   "app/src/main/java/com/scramble/launcher/data/prefs/HomeFolderStore.kt": {
     "mtime": 1795845576.0202658,
     "seen": 1795845807.0080693,
@@ -405,12 +345,6 @@
     "mtime": 1795845576.0202658,
     "seen": 1795845807.0080693,
     "ast_hash": "e6215aaaadec803b68c522d4a9825e2d",
-    "semantic_hash": ""
-  },
-  "checkdrawer.png": {
-    "mtime": 1795875215.4517632,
-    "seen": 1795875582.715301,
-    "ast_hash": "756df1cdce5f89cb329d35f57c9e3308",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/data/icons/IconPackManager.kt": {
@@ -441,6 +375,24 @@
     "mtime": 1795885642.697129,
     "seen": 1795885772.1039102,
     "ast_hash": "5a11049061d13d19e947021050279070",
+    "semantic_hash": ""
+  },
+  "app/src/main/java/com/scramble/launcher/domain/model/DefaultDockApps.kt": {
+    "mtime": 1795887905.5084128,
+    "seen": 1795888108.2502358,
+    "ast_hash": "640ddf7b2658e5c67522681bc1d21d6b",
+    "semantic_hash": ""
+  },
+  "app/src/test/java/com/scramble/launcher/domain/model/DefaultDockAppsTest.kt": {
+    "mtime": 1795888063.709087,
+    "seen": 1795888108.2502358,
+    "ast_hash": "aa3141f660a6996acc05a2e9e659f103",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1795888095.6344151,
+    "seen": 1795888108.2502358,
+    "ast_hash": "05220a868d1dba6a665f033349084a84",
     "semantic_hash": ""
   }
 }

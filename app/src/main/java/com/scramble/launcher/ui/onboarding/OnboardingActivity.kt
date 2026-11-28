@@ -5,14 +5,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.scramble.launcher.MainActivity
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.data.prefs.PreferencesRepository
 import com.scramble.launcher.ui.onboarding.OnboardingScreen
 import com.scramble.launcher.ui.onboarding.OnboardingViewModel
+import com.scramble.launcher.ui.theme.ScrambleTheme
 import kotlinx.coroutines.launch
 
 class OnboardingActivity : ComponentActivity() {
@@ -22,8 +24,8 @@ class OnboardingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                Surface {
+            ScrambleTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
                     OnboardingScreen(
                         viewModel = viewModel,
                         onComplete = {

@@ -40,6 +40,7 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     // Keys
     private val HANDEDNESS_KEY = "handedness"
     private val ANCHORS_KEY = "anchors"
+    private val DOCK_APPS_KEY = "dock_apps"
     private val DIALS_KEY = "dials"
     private val SESSION_MODE_KEY = "session_mode"
     private val DRAWER_GESTURE_KEY = "drawer_gesture"
@@ -62,6 +63,13 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
         json.decodeFromString<List<Anchor>>(sharedPrefs.getString(ANCHORS_KEY, "[]") ?: "[]")
     )
     val anchors: Flow<List<Anchor>> = _anchors
+
+    private val _dockApps = MutableStateFlow(
+        json.decodeFromString<List<String>>(sharedPrefs.getString(DOCK_APPS_KEY, "[]") ?: "[]")
+    )
+    val dockApps: Flow<List<String>> = _dockApps
+
+    fun hasDockAppsConfiguration(): Boolean = sharedPrefs.contains(DOCK_APPS_KEY)
 
     private val _dials = MutableStateFlow(
         json.decodeFromString<Map<String, AppDial>>(sharedPrefs.getString(DIALS_KEY, "{}") ?: "{}")
@@ -107,6 +115,16 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     suspend fun setAnchors(anchors: List<Anchor>) {
         sharedPrefs.edit().putString(ANCHORS_KEY, json.encodeToString(anchors)).apply()
         _anchors.value = anchors
+    }
+
+    suspend fun setDockApps(packageNames: List<String>) {
+        val safePackages = packageNames.distinct().take(5)
+        sharedPrefs.edit().putString(DOCK_APPS_KEY, json.encodeToString(safePackages)).apply()
+        _dockApps.value = safePackages
+    }
+
+    suspend fun initializeDockAppsIfMissing(defaultPackages: List<String>) {
+        if (!hasDockAppsConfiguration()) setDockApps(defaultPackages)
     }
 
     suspend fun setDial(packageName: String, dial: AppDial) {

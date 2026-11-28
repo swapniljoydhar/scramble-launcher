@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PanTool
@@ -178,7 +177,7 @@ fun Step2Anchors(viewModel: OnboardingViewModel) {
             modifier = Modifier.padding(bottom = 8.dp)
         )
         Text(
-            text = "These stay pinned on the first home screen page (max 5).",
+            text = "Pin up to five apps to page one. Tap an app below to add it.",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(bottom = 24.dp),
             textAlign = TextAlign.Center
@@ -196,24 +195,9 @@ fun Step2Anchors(viewModel: OnboardingViewModel) {
                     onRemove = { viewModel.removeAnchor(anchor.packageName) }
                 )
             }
-            if (state.selectedAnchors.size < 5) {
-                Box(
-                    modifier = Modifier
-                        .width(60.dp)
-                        .height(60.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .clickable { /* Show picker */ }
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Add anchor",
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-            }
         }
 
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(16.dp))
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(8.dp))
 
         // Available apps (show role-based suggestions)
         Text(
@@ -221,7 +205,7 @@ fun Step2Anchors(viewModel: OnboardingViewModel) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 16.dp)
+                .padding(bottom = 8.dp)
         )
 
         LazyColumn(
@@ -234,7 +218,7 @@ fun Step2Anchors(viewModel: OnboardingViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { if (!isSelected) viewModel.addAnchor(app) }
-                        .padding(16.dp)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -310,8 +294,6 @@ fun AnchorChip(
 
 @Composable
 fun Step3Gesture(viewModel: OnboardingViewModel) {
-    val state = viewModel.uiState.collectAsStateWithLifecycle().value
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -325,30 +307,25 @@ fun Step3Gesture(viewModel: OnboardingViewModel) {
             modifier = Modifier.padding(bottom = 24.dp)
         )
         Text(
-            text = "Choose your home drawer gesture:\n\nSwipe up to open the app drawer (standard).",
+            text = "Swipe up from the home screen, or tap the fixed app drawer button in the dock.",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(bottom = 32.dp),
             textAlign = TextAlign.Center
         )
-        Row(
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier.fillMaxWidth()
+        androidx.compose.material3.Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = androidx.compose.material3.CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
         ) {
-            GestureOption(
-                label = "Swipe Up",
-                description = "Standard gesture from bottom",
-                selected = state.drawerGesture == com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture.SWIPE_UP,
-                onClick = { viewModel.setDrawerGesture(com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture.SWIPE_UP) },
-                modifier = Modifier.weight(1f)
-            )
-            GestureOption(
-                label = "Custom Edge",
-                description = "Edge swipe (M3 feature)",
-                selected = state.drawerGesture == com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture.CUSTOM_EDGE,
-                onClick = { viewModel.setDrawerGesture(com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture.CUSTOM_EDGE) },
-                enabled = false, // M3 feature
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text("Two ways into your apps", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Swipe up anywhere near the bottom edge, or use the dock’s grid button.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,

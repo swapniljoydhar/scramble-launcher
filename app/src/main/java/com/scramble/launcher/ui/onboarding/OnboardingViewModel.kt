@@ -12,6 +12,7 @@ import com.scramble.launcher.domain.geometry.GeometryEngine.Handedness
 import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppInfo
+import com.scramble.launcher.domain.model.DefaultDockApps
 import com.scramble.launcher.domain.repo.AppRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,6 +104,8 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
             prefs.setHandedness(_uiState.value.handedness)
             prefs.setAnchors(_uiState.value.selectedAnchors)
             prefs.setDrawerGesture(_uiState.value.drawerGesture)
+            val installedApps = appRepository?.personalApps?.first() ?: emptyList()
+            prefs.initializeDockAppsIfMissing(DefaultDockApps.select(installedApps))
 
             // Apply preset
             when (_uiState.value.preset) {

@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -33,6 +34,10 @@ class LauncherSmokeTest {
 
     @Test
     fun drawerListsInstalledAppsAndSystemSettingsReturnsHome() {
+        val app = context.applicationContext as ScrambleApplication
+        runBlocking {
+            app.getPreferencesRepository().setOnboardingCompleted(true)
+        }
         val intent = Intent(context, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
@@ -41,13 +46,20 @@ class LauncherSmokeTest {
             val width = device.displayWidth
             val height = device.displayHeight
             device.waitForIdle()
-            device.click(width / 2, (height * 0.91f).toInt())
+            val drawerButton = device.wait(Until.findObject(By.desc("App drawer")), 10_000)
+            assertNotNull("Persistent dock should expose an accessible app drawer button", drawerButton)
+            drawerButton.click()
 
             assertNotNull("Drawer should open", device.wait(Until.findObject(By.text("Apps")), 5_000))
             assertNotNull(
                 "Installed Brave browser should appear in the drawer",
                 device.wait(Until.findObject(By.text("Brave")), 10_000)
             )
+
+            device.pressBack()
+            device.waitForIdle()
+            device.swipe(width / 2, (height * 0.93f).toInt(), width / 2, (height * 0.72f).toInt(), 12)
+            assertNotNull("Swipe-up should also open the drawer", device.wait(Until.findObject(By.text("Apps")), 5_000))
 
             device.pressBack()
             device.waitForIdle()

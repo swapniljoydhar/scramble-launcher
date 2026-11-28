@@ -17,3 +17,14 @@ key.properties
 Thumbs.db
 
 graphify-out/cache/
+
+# Local Graphify helper scripts and captured device diagnostics
+checkdrawer.png
+device-*.png
+device-*.xml
+build_graph.py
+detect.py
+extract_ast.py
+generate_html.py
+label_communities.py
+merge_extract.py

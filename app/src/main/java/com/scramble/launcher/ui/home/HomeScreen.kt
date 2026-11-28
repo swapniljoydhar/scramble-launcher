@@ -15,6 +15,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -76,6 +77,10 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +92,7 @@ import com.scramble.launcher.R
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
+import com.scramble.launcher.domain.model.DefaultDockApps
 import com.scramble.launcher.domain.model.HomeFolder
 import com.scramble.launcher.domain.model.Placement
 import com.scramble.launcher.domain.model.Zone
@@ -255,6 +261,16 @@ fun HomeScreen(
     val iconSizeDp = viewModel.prefs.iconSizeDp.collectAsStateWithLifecycle(initialValue = 56).value
     val iconPack = viewModel.prefs.iconPack.collectAsStateWithLifecycle(initialValue = "").value
     val iconPackPackage = viewModel.prefs.iconPackPackage.collectAsStateWithLifecycle(initialValue = "").value
+    val dockPackageNames = viewModel.prefs.dockApps.collectAsStateWithLifecycle(initialValue = emptyList()).value
+    val dockApps = remember(apps, dockPackageNames) {
+        dockPackageNames.mapNotNull { packageName -> apps.firstOrNull { it.packageName == packageName } }
+    }
+
+    LaunchedEffect(apps) {
+        if (apps.isNotEmpty()) {
+            viewModel.prefs.initializeDockAppsIfMissing(DefaultDockApps.select(apps))
+        }
+    }
 
     // Variables for folder drag-out handling
     val scope = rememberCoroutineScope()
@@ -516,7 +532,7 @@ fun HomeScreen(
 
             // Dock
             Dock(
-                apps = emptyList(),
+                apps = dockApps,
                 onAppClick = { launchOrGate(it) },
                 onAppLongClick = { longPressApp = it },
                 packagesWithUnread = packagesWithUnread,
@@ -734,6 +750,7 @@ fun HomeScreen(
     }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun Dock(
     apps: List<AppInfo>,
     onAppClick: (AppInfo) -> Unit,
@@ -752,30 +769,38 @@ fun Dock(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        apps.take(4).forEach { app ->
-            AppIcon(
-                app = app,
-                size = (iconSizeDp * 0.82f).dp,
-                iconPack = iconPack,
-                iconPackPackage = iconPackPackage,
-                hasNotificationDot = packagesWithUnread.contains(app.packageName),
-                modifier = Modifier.pointerInput(app) {
-                    detectTapGestures(
-                        onTap = { onAppClick(app) },
-                        onLongPress = { onAppLongClick(app) }
-                    )
-                }
-            )
+        apps.take(5).forEach { app ->
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .combinedClickable(
+                        onClick = { onAppClick(app) },
+                        onLongClick = { onAppLongClick(app) }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                AppIcon(
+                    app = app,
+                    size = (iconSizeDp * 0.72f).coerceAtMost(44f).dp,
+                    iconPack = iconPack,
+                    iconPackPackage = iconPackPackage,
+                    hasNotificationDot = packagesWithUnread.contains(app.packageName)
+                )
+            }
         }
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .clickable { onOpenDrawer() },
+                .clickable { onOpenDrawer() }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "App drawer"
+                    role = Role.Button
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Apps,
-                contentDescription = "App drawer",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(28.dp)
             )
@@ -1080,34 +1105,26 @@ fun CustomEdgeSwipeDetector(
     handedness: GeometryEngine.Handedness
 ) {
     val swipeThreshold = 56.dp
-
-    if (drawerGesture == SessionManager.DrawerGesture.SWIPE_UP) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(24.dp)
-                    .pointerInput(Unit) {
-                        var totalDy = 0f
-                        detectDragGestures(
-                            onDragStart = { totalDy = 0f },
-                            onDrag = { change, dragAmount ->
-                                totalDy += dragAmount.y
-                                change.consume()
-                            },
-                            onDragEnd = {
-                                if (totalDy < -swipeThreshold.toPx()) showDrawer()
-                            }
-                        )
-                    }
-            )
-        }
-    } else {
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(32.dp)
+                .align(Alignment.BottomCenter)
+                .pointerInput(showDrawer) {
+                    var totalDy = 0f
+                    detectDragGestures(
+                        onDragStart = { totalDy = 0f },
+                        onDrag = { change, dragAmount ->
+                            totalDy += dragAmount.y
+                            change.consume()
+                        },
+                        onDragEnd = { if (totalDy < -swipeThreshold.toPx()) showDrawer() }
+                    )
+                }
+        )
+        if (drawerGesture == SessionManager.DrawerGesture.CUSTOM_EDGE) {
         val isLeftHanded = handedness == GeometryEngine.Handedness.LEFT
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -1133,6 +1150,7 @@ fun CustomEdgeSwipeDetector(
                         )
                     }
             )
+        }
         }
     }
 }
