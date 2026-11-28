@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/data/repo/AppRepositoryImpl.kt": {
-    "mtime": 1795895152.3517246,
-    "seen": 1795895286.1772377,
-    "ast_hash": "95d9d711b44a0cbc46e7cc5f0f7d5c23",
+    "mtime": 1795896582.2299447,
+    "seen": 1795896737.0779467,
+    "ast_hash": "f7d61a26c0bee3cbef8e54d382c427d2",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/domain/geometry/GeometryEngine.kt": {
@@ -222,9 +222,9 @@
     "semantic_hash": "771ac61691a0b614e6504bd06b7587db"
   },
   "app/src/main/java/com/scramble/launcher/ui/home/AppGrid.kt": {
-    "mtime": 1795893329.3481143,
-    "seen": 1795893346.1180997,
-    "ast_hash": "ee4c51b301d1bb0fc974ca89367397fd",
+    "mtime": 1795896644.0493717,
+    "seen": 1795896737.0779467,
+    "ast_hash": "050da1d42f936e6c246751457f078484",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/AppIcon.kt": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeViewModel.kt": {
-    "mtime": 1795895143.7754352,
-    "seen": 1795895286.1772377,
-    "ast_hash": "a8b77e992b3d517639fc8cae6623aee1",
+    "mtime": 1795895368.7341797,
+    "seen": 1795895380.4315765,
+    "ast_hash": "3b4d79326817cd06c3c6f0131cdb2ff6",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/onboarding/OnboardingActivity.kt": {
@@ -393,6 +393,30 @@
     "mtime": 1795888095.6344151,
     "seen": 1795888108.2502358,
     "ast_hash": "05220a868d1dba6a665f033349084a84",
+    "semantic_hash": ""
+  },
+  "app/src/main/java/com/scramble/launcher/data/repo/ProfileAppRefreshPolicy.kt": {
+    "mtime": 1795896582.2299447,
+    "seen": 1795896737.0779467,
+    "ast_hash": "e7447717600de3b89a6e5757c3f87b92",
+    "semantic_hash": ""
+  },
+  "app/src/main/java/com/scramble/launcher/ui/home/HomeGridOrder.kt": {
+    "mtime": 1795896619.4025586,
+    "seen": 1795896737.0779467,
+    "ast_hash": "901e699cf0f6fee97d8a3377dab4bf2f",
+    "semantic_hash": ""
+  },
+  "app/src/test/java/com/scramble/launcher/data/repo/ProfileAppRefreshPolicyTest.kt": {
+    "mtime": 1795896619.4185548,
+    "seen": 1795896737.0779467,
+    "ast_hash": "59cd3b8bc23b2adc9f8f0dd9bbc3594d",
+    "semantic_hash": ""
+  },
+  "app/src/test/java/com/scramble/launcher/ui/home/HomeGridOrderTest.kt": {
+    "mtime": 1795896619.4045575,
+    "seen": 1795896737.0779467,
+    "ast_hash": "2d7bfb37feb8c7d03aff9d79e9a3c568",
     "semantic_hash": ""
   }
 }

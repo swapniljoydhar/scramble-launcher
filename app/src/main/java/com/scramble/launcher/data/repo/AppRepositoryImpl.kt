@@ -92,8 +92,17 @@ class AppRepositoryImpl(
             val isWorkProfile = profile != currentUser
             val activities = launcherApps.getActivityList(null, profile)
             if (activities.isEmpty()) {
-                // Keep the last known entries if Android temporarily reports an
-                // empty profile while it is starting, paused, or being unlocked.
+                // A locked work profile can temporarily hide launchable activities.
+                // For an unlocked profile, an empty list is authoritative: remove
+                // stale entries for uninstalled or no-longer-launchable apps.
+                if (!retainCachedAppsForUnavailableProfile(
+                        isWorkProfile = isWorkProfile,
+                        isUnlocked = userManager.isUserUnlocked(profile),
+                        isQuietMode = userManager.isQuietModeEnabled(profile)
+                    )
+                ) {
+                    appDao.deleteProfileApps(isWorkProfile)
+                }
                 continue
             }
 

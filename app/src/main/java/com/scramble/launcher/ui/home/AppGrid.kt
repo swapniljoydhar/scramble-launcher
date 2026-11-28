@@ -71,8 +71,8 @@ fun AppGrid(
     val pageApps = apps.filter { app ->
         placementMap[app.packageName]?.page == currentPage
     }.sortedWith(compareBy({ placementMap[it.packageName]?.row ?: Int.MAX_VALUE }, { placementMap[it.packageName]?.col ?: Int.MAX_VALUE }))
-    val pageFolders = folders.filter { it.page == currentPage }
-    val folderPackages = folders.flatMapTo(mutableSetOf()) { it.packageNames }
+    val gridEntries = orderHomeGridEntries(pageApps, placementMap, folders, currentPage)
+    val visiblePageApps = gridEntries.filterIsInstance<HomeGridEntry.App>().map { it.info }
 
     var draggedApp by remember { mutableStateOf<AppInfo?>(null) }
     var dragOffsetX by remember { mutableStateOf(0f) }
@@ -103,7 +103,22 @@ fun AppGrid(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize()
     ) {
-        items(pageApps.filterNot { it.packageName in folderPackages }, key = { "app_${it.packageName}" }) { app ->
+        items(gridEntries, key = {
+            when (it) {
+                is HomeGridEntry.App -> "app_${it.info.packageName}"
+                is HomeGridEntry.Folder -> "folder_${it.info.id}"
+            }
+        }) { entry ->
+            when (entry) {
+                is HomeGridEntry.Folder -> HomeFolderTile(
+                    folder = entry.info,
+                    apps = apps.filter { it.packageName in entry.info.packageNames },
+                    iconPack = iconPack,
+                    iconPackPackage = iconPackPackage,
+                    onClick = { onFolderClick(entry.info) }
+                )
+                is HomeGridEntry.App -> {
+            val app = entry.info
             val placement = placementMap[app.packageName]
             val isInZone = placement?.zone == zone
             val grayscale = grayscaleEnabled &&
@@ -226,16 +241,9 @@ fun AppGrid(
                 )
             }
         }
-        items(pageFolders, key = { "folder_${it.id}" }) { folder ->
-            HomeFolderTile(
-                folder = folder,
-                apps = apps.filter { it.packageName in folder.packageNames },
-                iconPack = iconPack,
-                iconPackPackage = iconPackPackage,
-                onClick = { onFolderClick(folder) }
-            )
+                }
+            }
         }
-    }
 }
 
 @Composable

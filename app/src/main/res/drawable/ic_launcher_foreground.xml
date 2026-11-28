@@ -4,14 +4,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Four app tiles, intentionally offset to echo Scramble's shifting home layout. -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M77,26 L45,26 C33.4,26 26,33.2 26,43 C26,52.6 33.2,59.5 44,59.5 L64,59.5 C75,59.5 82,66.2 82,75.5 C82,84.9 74.6,91 63,91 L35,91"
-        android:strokeColor="#FFEBF3E8"
-        android:strokeWidth="8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:fillColor="#D8E8DD"
+        android:pathData="M30,28h12c2.21,0 4,1.79 4,4v12c0,2.21 -1.79,4 -4,4h-12c-2.21,0 -4,-1.79 -4,-4v-12c0,-2.21 1.79,-4 4,-4z" />
     <path
-        android:fillColor="#FFE99A59"
-        android:pathData="M44,59.5m-5,0a5,5 0,1 0,10 0a5,5 0,1 0,-10 0" />
+        android:fillColor="#F0A868"
+        android:pathData="M64,20h12c2.21,0 4,1.79 4,4v12c0,2.21 -1.79,4 -4,4h-12c-2.21,0 -4,-1.79 -4,-4v-12c0,-2.21 1.79,-4 4,-4z" />
+    <path
+        android:fillColor="#E7E5DB"
+        android:pathData="M30,60h12c2.21,0 4,1.79 4,4v12c0,2.21 -1.79,4 -4,4h-12c-2.21,0 -4,-1.79 -4,-4v-12c0,-2.21 1.79,-4 4,-4z" />
+    <path
+        android:fillColor="#A8C8B9"
+        android:pathData="M64,52h12c2.21,0 4,1.79 4,4v12c0,2.21 -1.79,4 -4,4h-12c-2.21,0 -4,-1.79 -4,-4v-12c0,-2.21 1.79,-4 4,-4z" />
 </vector>
