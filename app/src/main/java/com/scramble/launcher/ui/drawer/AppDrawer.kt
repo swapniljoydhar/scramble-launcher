@@ -138,7 +138,7 @@ fun AppDrawer(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (filteredApps.isEmpty()) {
                     item {
@@ -169,13 +169,13 @@ fun AppDrawer(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onAppClick(item) }
-                                    .padding(vertical = 6.dp),
+                                    .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 AppIcon(
                                     app = item,
-                                    size = (iconSizeDp * 0.68f).dp,
+                                    size = (iconSizeDp * 0.6f).dp,
                                     label = "",
                                     showLabel = false,
                                     iconPack = iconPack,

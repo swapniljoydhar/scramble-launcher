@@ -11,6 +11,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxSize
 import com.scramble.launcher.ui.gate.GateViewModel
 import com.scramble.launcher.ui.home.HomeScreen
 import com.scramble.launcher.ui.home.HomeViewModel
@@ -58,7 +61,13 @@ class MainActivity : AppCompatActivity() {
 
                 setContent {
                     ScrambleTheme {
-                        HomeScreen()
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ) {
+                            HomeScreen()
+                        }
                     }
                 }
             }

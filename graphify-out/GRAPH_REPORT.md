@@ -1,23 +1,22 @@
 # Graph Report - scramble-launcher  (2026-11-28)
 
 ## Corpus Check
-- 69 files · ~22,375 words
+- 69 files · ~22,387 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: .xml 14, .properties 2, (none) 1)
 - WARNING: 21 of 95 files seen (22%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3559 nodes · 9778 edges · 334 communities (41 shown, 293 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.85)
+- 3561 nodes · 9781 edges · 340 communities (36 shown, 304 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 21 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1b905274`
+- Built from commit: `f5e74812`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- HomeScreen.kt
 - GateLogDao
 - SubDependencyFactory
 - NotificationMetadataDao
@@ -26,7 +25,7 @@
 - LibrariesForLibsInPluginsBlock
 - SettingsScreen.kt
 - org.gradle.plugin.use.PluginDependency
-- SubDependencyFactory
+- PluginAccessors
 - AndroidxTestEspressoLibraryAccessors
 - org.gradle.api.internal.catalog.AbstractExternalDependencyFactory
 - PluginFactory
@@ -52,24 +51,24 @@
 - LibrariesForLibs
 - IconPackManager.kt
 - NotificationListenerTest.kt
-- HomeScreen
-- DependencyNotationSupplier
+- AndroidxLifecycleLibraryAccessors
+- BundleFactory
 - AndroidxNavigationLibraryAccessors
 - VersionAccessors
 - org.gradle.api.provider.Provider
 - VersionAccessors
 - AndroidxTestLibraryAccessors
 - GateViewModel
-- VersionAccessors
+- ScrambleTheme.kt
 - SessionManager
-- DigestWorker.kt
+- MainActivity.kt
 - AndroidxWindowLibraryAccessors
 - AndroidxLibraryAccessors
-- AndroidxComposeUiLibraryAccessors
-- AndroidxComposeUiLibraryAccessors
+- Test
+- GateStatus
 - PlacementDao
 - DigestWorker
-- KotlinxLibraryAccessors
+- AndroidxComposeUiToolingLibraryAccessors
 - AndroidxTestLibraryAccessors
 - SessionSeedDao
 - AndroidxComposeLibraryAccessors
@@ -78,25 +77,25 @@
 - AndroidxTestEspressoLibraryAccessors
 - ScrambleDatabase
 - LastReasonDao
-- AndroidxRoomLibraryAccessors
+- AndroidxTestLibraryAccessors
 - LibrariesForLibs
 - CooldownDao
 - AndroidxLifecycleLibraryAccessors
 - AndroidxTestEspressoLibraryAccessors
 - LibrariesForLibsInPluginsBlock
-- LibrariesForLibsInPluginsBlock
+- Deprecated
 - LibrariesForLibsInPluginsBlock
 - SettingsScreen
 - Deprecated
-- AndroidxTestLibraryAccessors
+- AndroidxActivityLibraryAccessors
 - Deprecated
 - Deprecated
 - KotlinxCoroutinesLibraryAccessors
-- VersionAccessors
+- Deprecated
 - VersionAccessors
 - Deprecated
 - LibrariesForLibsInPluginsBlock
-- AndroidxTestLibraryAccessors
+- AndroidxLifecycleViewmodelLibraryAccessors
 - AndroidxComposeUiTestLibraryAccessors
 - LibrariesForLibsInPluginsBlock
 - LibrariesForLibsInPluginsBlock
@@ -112,31 +111,31 @@
 - AndroidxComposeLibraryAccessors
 - DependencyNotationSupplier
 - AndroidxWorkLibraryAccessors
-- AndroidxLifecycleLibraryAccessors
+- AndroidxComposeUiLibraryAccessors
 - AndroidxComposeUiToolingLibraryAccessors
 - AndroidxComposeMaterialIconsLibraryAccessors
 - AndroidxComposeUiTestLibraryAccessors
+- AndroidxLifecycleLibraryAccessors
 - AndroidxComposeUiLibraryAccessors
-- BundleFactory
 - AndroidxLibraryAccessors
 - SettingsScreen.kt
 - AndroidxLifecycleLibraryAccessors
 - AndroidxLifecycleLibraryAccessors
-- AndroidxComposeUiLibraryAccessors
 - AndroidxRoomLibraryAccessors
-- GateStatus
+- AndroidxRoomLibraryAccessors
+- AndroidxTestLibraryAccessors
 - AndroidxComposeMaterialIconsLibraryAccessors
-- KotlinxCoroutinesLibraryAccessors
+- AndroidxComposeUiLibraryAccessors
 - AndroidxLifecycleLibraryAccessors
 - AndroidxComposeLibraryAccessors
 - AndroidxRoomLibraryAccessors
 - AndroidxDatastoreLibraryAccessors
 - AndroidxLifecycleLibraryAccessors
-- AndroidxLifecycleLibraryAccessors
+- GeometryEngineCompose.kt
 - AndroidxComposeUiLibraryAccessors
-- AndroidxDatastoreLibraryAccessors
 - AndroidxComposeUiLibraryAccessors
 - AndroidxLifecycleLibraryAccessors
+- HomeScreen.kt
 - AndroidxNavigationLibraryAccessors
 - AndroidxComposeUiLibraryAccessors
 - AndroidxWindowLibraryAccessors
@@ -146,11 +145,11 @@
 - AndroidxComposeMaterialLibraryAccessors
 - AndroidxDatastoreLibraryAccessors
 - AndroidxComposeMaterialLibraryAccessors
-- AndroidxActivityLibraryAccessors
-- AndroidxLifecycleViewmodelLibraryAccessors
+- AndroidxLifecycleLibraryAccessors
+- AndroidxRoomLibraryAccessors
 - AndroidxComposeUiTestLibraryAccessors
 - AndroidxComposeLibraryAccessors
-- AndroidxComposeUiToolingLibraryAccessors
+- AndroidxComposeUiLibraryAccessors
 - AndroidxWorkLibraryAccessors
 - AndroidxLifecycleLivedataLibraryAccessors
 - AndroidxComposeUiTestLibraryAccessors
@@ -160,21 +159,21 @@
 - AndroidxComposeUiToolingLibraryAccessors
 - AndroidxComposeMaterialLibraryAccessors
 - AndroidxComposeUiToolingLibraryAccessors
-- AndroidxLifecycleRuntimeLibraryAccessors
-- AndroidxLifecycleViewmodelLibraryAccessors
+- AndroidxComposeUiLibraryAccessors
+- AndroidxComposeUiLibraryAccessors
 - AndroidxLifecycleViewmodelLibraryAccessors
 - AndroidxComposeLibraryAccessors
-- AndroidxComposeUiLibraryAccessors
+- AndroidxRoomLibraryAccessors
 - AndroidxComposeUiLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
-- AndroidxLifecycleLibraryAccessors
-- AndroidxLifecycleViewmodelLibraryAccessors
-- AndroidxLifecycleLivedataLibraryAccessors
-- KotlinxSerializationLibraryAccessors
-- AndroidxLifecycleViewmodelLibraryAccessors
 - AndroidxComposeUiLibraryAccessors
-- AndroidxRoomLibraryAccessors
-- AndroidxLifecycleLibraryAccessors
+- AndroidxComposeUiLibraryAccessors
+- AndroidxLifecycleLivedataLibraryAccessors
+- Callback
+- AndroidxComposeUiLibraryAccessors
+- AndroidxComposeUiLibraryAccessors
+- AppDrawer
+- AndroidxComposeUiLibraryAccessors
 - ViewModel
 - AndroidxComposeMaterialIconsLibraryAccessors
 - AndroidxComposeMaterialIconsLibraryAccessors
@@ -190,16 +189,16 @@
 - AndroidxNavigationLibraryAccessors
 - AndroidxTestEspressoLibraryAccessors
 - AndroidxTestExtLibraryAccessors
-- AndroidxRoomLibraryAccessors
+- KotlinxLibraryAccessors
 - AndroidxWorkLibraryAccessors
-- AndroidxComposeUiLibraryAccessors
-- AndroidxComposeUiTestLibraryAccessors
 - AndroidxComposeUiToolingLibraryAccessors
-- AndroidxLifecycleLibraryAccessors
+- AndroidxComposeUiTestLibraryAccessors
+- KotlinxCoroutinesLibraryAccessors
+- KotlinxLibraryAccessors
 - .shouldTrigger
 - AndroidxComposeMaterialLibraryAccessors
 - AndroidxComposeUiTestLibraryAccessors
-- AndroidxComposeUiLibraryAccessors
+- AndroidxLifecycleLibraryAccessors
 - AndroidxLifecycleLivedataLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
 - AndroidxNavigationLibraryAccessors
@@ -207,18 +206,19 @@
 - AndroidxTestExtLibraryAccessors
 - AndroidxComposeMaterialIconsLibraryAccessors
 - AndroidxWorkLibraryAccessors
-- AndroidxComposeUiLibraryAccessors
-- AndroidxComposeUiToolingLibraryAccessors
 - AndroidxComposeUiTestLibraryAccessors
-- AndroidxDatastoreLibraryAccessors
-- NotificationHoldPolicyTest
-- AndroidxComposeLibraryAccessors
 - AndroidxComposeUiToolingLibraryAccessors
+- AndroidxComposeUiToolingLibraryAccessors
+- AndroidxLifecycleLibraryAccessors
+- AndroidxDatastoreLibraryAccessors
+- AndroidxLifecycleViewmodelLibraryAccessors
+- AndroidxComposeLibraryAccessors
+- AndroidxLifecycleRuntimeLibraryAccessors
 - AndroidxTestLibraryAccessors
 - KotlinxLibraryAccessors
 - AndroidxTestLibraryAccessors
 - AndroidxComposeLibraryAccessors
-- AndroidxLifecycleLibraryAccessors
+- AndroidxRoomLibraryAccessors
 - AndroidxLifecycleViewmodelLibraryAccessors
 - AndroidxNavigationLibraryAccessors
 - AndroidxTestEspressoLibraryAccessors
@@ -233,25 +233,25 @@
 - AndroidxDatastoreLibraryAccessors
 - AndroidxComposeMaterialLibraryAccessors
 - BootReceiver.kt
-- AndroidxComposeMaterialLibraryAccessors
+- AndroidxTestExtLibraryAccessors
 - NotificationListener
 - KotlinxCoroutinesLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
 - AndroidxDatastorePreferencesLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
 - AndroidxLifecycleViewmodelLibraryAccessors
-- AndroidxNavigationLibraryAccessors
+- AndroidxLifecycleLibraryAccessors
 - AndroidxTestEspressoLibraryAccessors
 - AndroidxTestExtLibraryAccessors
 - AndroidxWindowLibraryAccessors
 - AndroidxWorkLibraryAccessors
 - KotlinxCoroutinesLibraryAccessors
-- AndroidxRoomLibraryAccessors
-- AndroidxTestExtLibraryAccessors
+- AndroidxWindowLibraryAccessors
+- AndroidxWorkLibraryAccessors
 - AndroidxLifecycleViewmodelLibraryAccessors
 - LibrariesForLibs
 - AndroidxComposeLibraryAccessors
-- AndroidxComposeMaterialLibraryAccessors
+- AndroidxActivityLibraryAccessors
 - AndroidxNavigationLibraryAccessors
 - KotlinxLibraryAccessors
 - AndroidxTestEspressoLibraryAccessors
@@ -264,12 +264,12 @@
 - KotlinxLibraryAccessors
 - AndroidxComposeUiToolingLibraryAccessors
 - AndroidxRoomLibraryAccessors
-- AndroidxWorkLibraryAccessors
+- KotlinxSerializationLibraryAccessors
 - KotlinxCoroutinesLibraryAccessors
 - KotlinxSerializationLibraryAccessors
 - AndroidxDatastoreLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
-- AndroidxWorkLibraryAccessors
+- AndroidxComposeMaterialLibraryAccessors
 - AndroidxDatastoreLibraryAccessors
 - AndroidxComposeMaterialIconsLibraryAccessors
 - AndroidxComposeUiTestLibraryAccessors
@@ -281,27 +281,32 @@
 - AndroidxDatastoreLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
 - AndroidxLifecycleViewmodelLibraryAccessors
-- KotlinxLibraryAccessors
+- AndroidxDatastoreLibraryAccessors
 - KotlinxSerializationLibraryAccessors
+- AndroidxLifecycleViewmodelLibraryAccessors
 - AndroidxNavigationLibraryAccessors
 - AndroidxLifecycleViewmodelLibraryAccessors
+- AndroidxTestExtLibraryAccessors
 - AndroidxWorkLibraryAccessors
 - KotlinxLibraryAccessors
 - KotlinxLibraryAccessors
 - KotlinxLibraryAccessors
 - AndroidxWindowLibraryAccessors
-- AndroidxWindowLibraryAccessors
-- AndroidxActivityLibraryAccessors
+- AndroidxWorkLibraryAccessors
+- KotlinxSerializationLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
 - AndroidxNavigationLibraryAccessors
 - KotlinxSerializationLibraryAccessors
-- AndroidxActivityLibraryAccessors
+- AndroidxNavigationLibraryAccessors
 - AndroidxLifecycleRuntimeLibraryAccessors
 - AndroidxWindowLibraryAccessors
 - AndroidxTestEspressoLibraryAccessors
 - AndroidxTestExtLibraryAccessors
 - AndroidxWorkLibraryAccessors
 - KotlinxCoroutinesLibraryAccessors
+- AndroidxLifecycleViewmodelLibraryAccessors
+- KotlinxSerializationLibraryAccessors
+- AndroidxComposeMaterialLibraryAccessors
 
 ## God Nodes (most connected - your core abstractions)
 1. `VersionAccessors` - 70 edges
@@ -324,17 +329,13 @@
   app/src/main/java/com/scramble/launcher/ui/home/AppGrid.kt → app/src/main/java/com/scramble/launcher/ui/home/AppIcon.kt
 - `Dock()` --calls--> `AppIcon()`  [INFERRED]
   app/src/main/java/com/scramble/launcher/ui/home/HomeScreen.kt → app/src/main/java/com/scramble/launcher/ui/home/AppIcon.kt
-- `LibrariesForLibs` --references--> `AndroidxLibraryAccessors`  [EXTRACTED]
-  .gradle/8.7/dependencies-accessors/9016b24235b085ef72a8942cd43e33e4b0e0d808/sources/org/gradle/accessors/dm/LibrariesForLibs.java → .gradle/8.10.2/dependencies-accessors/39ad12c07c7d5f708481787fac3a3a58e71375e7/sources/org/gradle/accessors/dm/LibrariesForLibs.java
+- `AppDrawer()` --calls--> `AppIcon()`  [EXTRACTED]
+  app/src/main/java/com/scramble/launcher/ui/drawer/AppDrawer.kt → app/src/main/java/com/scramble/launcher/ui/home/AppIcon.kt
 
 ## Import Cycles
 - None detected.
 
-## Communities (334 total, 293 thin omitted)
-
-### Community 0 - "HomeScreen.kt"
-Cohesion: 0.05
-Nodes (4): GateActivity, LoopBreakerScreen(), loadSystemAppIcon(), WidgetHost()
+## Communities (340 total, 304 thin omitted)
 
 ### Community 1 - "GateLogDao"
 Cohesion: 0.03
@@ -342,7 +343,7 @@ Nodes (20): AndroidPluginAccessors, KotlinPluginAccessors, PluginAccessors, Goog
 
 ### Community 2 - "SubDependencyFactory"
 Cohesion: 0.04
-Nodes (16): LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeUiTestLibraryAccessors, AndroidxDatastoreLibraryAccessors, AndroidxLifecycleLivedataLibraryAccessors, AndroidxLifecycleRuntimeLibraryAccessors, AndroidxLifecycleViewmodelLibraryAccessors (+8 more)
+Nodes (16): LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeUiTestLibraryAccessors, AndroidxComposeUiToolingLibraryAccessors, AndroidxDatastoreLibraryAccessors, AndroidxLifecycleLivedataLibraryAccessors, AndroidxLifecycleRuntimeLibraryAccessors (+8 more)
 
 ### Community 3 - "NotificationMetadataDao"
 Cohesion: 0.04
@@ -356,21 +357,17 @@ Nodes (3): AndroidxLifecycleLivedataLibraryAccessors, AndroidxLifecycleLibraryAc
 Cohesion: 0.03
 Nodes (17): KotlinPluginAccessors, KotlinPluginAccessors, KotlinPluginAccessors, KotlinPluginAccessors, KotlinPluginAccessors, KotlinPluginAccessors, KotlinPluginAccessors, KotlinPluginAccessors (+9 more)
 
-### Community 6 - "LibrariesForLibsInPluginsBlock"
-Cohesion: 0.15
-Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxActivityLibraryAccessors, KotlinxSerializationLibraryAccessors
-
 ### Community 7 - "SettingsScreen.kt"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (18): Handedness, LEFT, RIGHT, DrawerGesture, CUSTOM_EDGE, SWIPE_UP, Anchor, AnchorChip() (+10 more)
 
 ### Community 9 - "org.gradle.plugin.use.PluginDependency"
 Cohesion: 0.04
-Nodes (14): AndroidxDatastoreLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxComposeUiToolingLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxRoomLibraryAccessors (+6 more)
+Nodes (13): AndroidxDatastoreLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxRoomLibraryAccessors, KotlinxCoroutinesLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxRoomLibraryAccessors, AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeUiTestLibraryAccessors (+5 more)
 
-### Community 10 - "SubDependencyFactory"
-Cohesion: 0.05
-Nodes (16): LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeUiTestLibraryAccessors, AndroidxComposeUiToolingLibraryAccessors, AndroidxDatastoreLibraryAccessors, AndroidxDatastorePreferencesLibraryAccessors, AndroidxLifecycleRuntimeLibraryAccessors (+8 more)
+### Community 10 - "PluginAccessors"
+Cohesion: 0.04
+Nodes (15): LibrariesForLibs, BundleAccessors, KotlinxLibraryAccessors, PluginAccessors, LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxLifecycleRuntimeLibraryAccessors, AndroidxLifecycleViewmodelLibraryAccessors (+7 more)
 
 ### Community 11 - "AndroidxTestEspressoLibraryAccessors"
 Cohesion: 0.04
@@ -401,51 +398,55 @@ Cohesion: 0.06
 Nodes (10): AndroidxComposeMaterialLibraryAccessors, AndroidxComposeUiLibraryAccessors, AndroidxComposeLibraryAccessors, AndroidxComposeLibraryAccessors, AndroidxComposeLibraryAccessors, AndroidxComposeLibraryAccessors, AndroidxComposeLibraryAccessors, AndroidxComposeLibraryAccessors (+2 more)
 
 ### Community 19 - "GateLogDao"
-Cohesion: 0.19
+Cohesion: 0.18
 Nodes (3): GateLogDao, OpenedCountResult, GateLogEntity
 
 ### Community 21 - "GeometryEngine"
-Cohesion: 0.15
-Nodes (6): normalizeIconPackComponent(), GridCell, Rect, ZoneRects, IconPackComponentTest, GeometryEngineTest
+Cohesion: 0.21
+Nodes (7): GeometryEngine, GridCell, Insets, Rect, ScreenMetrics, ZoneRects, GeometryEngineTest
 
 ### Community 22 - "AppInfo"
-Cohesion: 0.05
-Nodes (17): AppRepositoryImpl, GeometryEngine, Insets, ScreenMetrics, AppDial, ANCHOR, ASK, MAZE (+9 more)
+Cohesion: 0.06
+Nodes (13): AppRepositoryImpl, AppDial, ANCHOR, ASK, MAZE, MOVE, AppInfo, AppRepository (+5 more)
 
 ### Community 27 - "LibrariesForLibs"
 Cohesion: 0.09
 Nodes (9): AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeMaterialLibraryAccessors, AndroidxComposeMaterialLibraryAccessors, AndroidxComposeMaterialLibraryAccessors, AndroidxComposeMaterialLibraryAccessors, AndroidxComposeMaterialLibraryAccessors, AndroidxComposeMaterialLibraryAccessors, AndroidxComposeMaterialLibraryAccessors (+1 more)
 
-### Community 37 - "HomeScreen"
-Cohesion: 0.06
-Nodes (16): HomeFolderStore, HomeFolder, Placement, Zone, COLD, HOT, WARM, AppGrid() (+8 more)
+### Community 38 - "BundleFactory"
+Cohesion: 0.15
+Nodes (12): BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors (+4 more)
 
 ### Community 44 - "GateViewModel"
-Cohesion: 0.20
+Cohesion: 0.19
 Nodes (4): GateBottomSheet(), GateViewModel, Chip, GateState
-
-### Community 45 - "VersionAccessors"
-Cohesion: 0.07
-Nodes (3): rememberScreenMetrics(), SafeModeActivity, ScrambleTheme()
 
 ### Community 46 - "SessionManager"
 Cohesion: 0.13
 Nodes (3): SessionManager, BroadcastReceiver, BroadcastReceiver
 
-### Community 47 - "DigestWorker.kt"
-Cohesion: 0.15
-Nodes (4): MainActivity, clearNotificationMetadata(), launchApp(), OnboardingActivity
+### Community 47 - "MainActivity.kt"
+Cohesion: 0.06
+Nodes (6): MainActivity, GateActivity, LoopBreakerScreen(), clearNotificationMetadata(), launchApp(), OnboardingActivity
+
+### Community 50 - "Test"
+Cohesion: 0.21
+Nodes (3): normalizeIconPackComponent(), IconPackComponentTest, NotificationHoldPolicyTest
+
+### Community 51 - "GateStatus"
+Cohesion: 0.29
+Nodes (7): GateStatus, Aborted, Active, Bypassed, Cooldown, Idle, LoopDetected
 
 ### Community 60 - "LibrariesForLibsInPluginsBlock"
-Cohesion: 0.15
-Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxActivityLibraryAccessors, KotlinxSerializationLibraryAccessors
+Cohesion: 0.20
+Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxActivityLibraryAccessors, BundleAccessors
 
 ### Community 65 - "LibrariesForLibs"
 Cohesion: 0.04
-Nodes (15): LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeUiTestLibraryAccessors, AndroidxComposeUiToolingLibraryAccessors, AndroidxDatastoreLibraryAccessors, AndroidxLifecycleRuntimeLibraryAccessors, AndroidxLifecycleViewmodelLibraryAccessors (+7 more)
+Nodes (16): LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeUiTestLibraryAccessors, AndroidxComposeUiToolingLibraryAccessors, AndroidxDatastoreLibraryAccessors, AndroidxLifecycleRuntimeLibraryAccessors, AndroidxLifecycleViewmodelLibraryAccessors (+8 more)
 
 ### Community 71 - "LibrariesForLibsInPluginsBlock"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxActivityLibraryAccessors, KotlinxSerializationLibraryAccessors
 
 ### Community 77 - "KotlinxCoroutinesLibraryAccessors"
@@ -453,68 +454,52 @@ Cohesion: 0.20
 Nodes (3): KotlinxCoroutinesLibraryAccessors, KotlinxLibraryAccessors, KotlinxLibraryAccessors
 
 ### Community 79 - "VersionAccessors"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxActivityLibraryAccessors, KotlinxSerializationLibraryAccessors
 
-### Community 81 - "LibrariesForLibsInPluginsBlock"
-Cohesion: 0.20
-Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxActivityLibraryAccessors, BundleAccessors
+### Community 82 - "AndroidxLifecycleViewmodelLibraryAccessors"
+Cohesion: 0.18
+Nodes (4): AndroidxLifecycleViewmodelLibraryAccessors, AndroidxLifecycleLibraryAccessors, AndroidxLifecycleLibraryAccessors, AndroidxLifecycleLibraryAccessors
 
 ### Community 84 - "LibrariesForLibsInPluginsBlock"
 Cohesion: 0.15
 Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxActivityLibraryAccessors, KotlinxSerializationLibraryAccessors
 
-### Community 86 - "LibrariesForLibsInPluginsBlock"
-Cohesion: 0.20
-Nodes (3): LibrariesForLibsInPluginsBlock, AndroidxTestExtLibraryAccessors, BundleAccessors
-
-### Community 92 - "AppDao"
-Cohesion: 0.15
-Nodes (3): AppDao, AppEntity, Callback
-
-### Community 104 - "BundleFactory"
-Cohesion: 0.15
-Nodes (12): BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors, BundleAccessors (+4 more)
-
 ### Community 106 - "SettingsScreen.kt"
-Cohesion: 0.06
+Cohesion: 0.05
 Nodes (19): PreferencesRepository, SessionMode, SCREEN_ON, TIME_BASED, UNLOCK, ScrambleApplication, AppIcon(), AnchorPickerDialog() (+11 more)
 
-### Community 111 - "GateStatus"
-Cohesion: 0.29
-Nodes (7): GateStatus, Aborted, Active, Bypassed, Cooldown, Idle, LoopDetected
-
-### Community 134 - "AndroidxLifecycleViewmodelLibraryAccessors"
-Cohesion: 0.18
-Nodes (4): AndroidxLifecycleViewmodelLibraryAccessors, AndroidxLifecycleLibraryAccessors, AndroidxLifecycleLibraryAccessors, AndroidxLifecycleLibraryAccessors
+### Community 123 - "HomeScreen.kt"
+Cohesion: 0.05
+Nodes (17): HomeFolderStore, HomeFolder, Placement, Zone, COLD, HOT, WARM, AppGrid() (+9 more)
 
 ### Community 191 - "AndroidxLifecycleRuntimeLibraryAccessors"
 Cohesion: 0.18
 Nodes (3): AndroidxLifecycleRuntimeLibraryAccessors, AndroidxLifecycleLibraryAccessors, AndroidxLifecycleLibraryAccessors
 
 ### Community 242 - "LibrariesForLibs"
-Cohesion: 0.03
-Nodes (17): LibrariesForLibs, BundleAccessors, KotlinxLibraryAccessors, PluginAccessors, LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxDatastoreLibraryAccessors, AndroidxLifecycleLivedataLibraryAccessors (+9 more)
+Cohesion: 0.04
+Nodes (18): AndroidxDatastoreLibraryAccessors, AndroidxDatastorePreferencesLibraryAccessors, LibrariesForLibs, AndroidxActivityLibraryAccessors, AndroidxComposeMaterialIconsLibraryAccessors, AndroidxComposeUiTestLibraryAccessors, AndroidxComposeUiToolingLibraryAccessors, AndroidxDatastoreLibraryAccessors (+10 more)
 
 ## Knowledge Gaps
-- **20 isolated node(s):** `Aborted`, `Active`, `Bypassed`, `Cooldown`, `Idle` (+15 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 196 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **293 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **20 isolated node(s):** `SCREEN_ON`, `TIME_BASED`, `UNLOCK`, `ANCHOR`, `ASK` (+15 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 199 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **304 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AppInfo` connect `AppInfo` to `HomeScreen.kt`, `HomeScreen`, `SettingsScreen.kt`, `SettingsScreen.kt`, `DigestWorker.kt`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
-- **What connects `Aborted`, `Active`, `Bypassed` to the rest of the system?**
+- **Why does `PreferencesRepository` connect `SettingsScreen.kt` to `NotificationListener`, `SettingsScreen.kt`, `ScrambleTheme.kt`, `SessionManager`, `MainActivity.kt`, `AppInfo`, `HomeScreen.kt`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
+- **What connects `SCREEN_ON`, `TIME_BASED`, `UNLOCK` to the rest of the system?**
   _20 weakly-connected nodes found - possible missing edges._
 - **Should `HomeScreen.kt` be split into smaller, more focused modules?**
-  _Cohesion score 0.05070028011204482 - nodes in this community are weakly interconnected._
-- **Why does `PreferencesRepository` connect `SettingsScreen.kt` to `HomeScreen.kt`, `NotificationListener`, `SettingsScreen.kt`, `VersionAccessors`, `SessionManager`, `DigestWorker.kt`, `DigestWorker`, `AppInfo`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+  _Cohesion score 0.08206361935311414 - nodes in this community are weakly interconnected._
+- **Why does `LibrariesForLibs` connect `PluginAccessors` to `GateLogDao`, `NotificationMetadataDao`, `AndroidxLifecycleLivedataLibraryAccessors`, `AppEntity`, `AndroidxTestEspressoLibraryAccessors`, `org.gradle.api.internal.catalog.AbstractExternalDependencyFactory`, `AndroidxComposeUiLibraryAccessors`, `LibrariesForLibs`, `AndroidxLifecycleLibraryAccessors`, `AndroidxNavigationLibraryAccessors`, `AndroidxWindowLibraryAccessors`, `AndroidxLibraryAccessors`, `AndroidxComposeUiToolingLibraryAccessors`, `AndroidxLifecycleRuntimeLibraryAccessors`, `AndroidxActivityLibraryAccessors`, `KotlinxCoroutinesLibraryAccessors`, `AndroidxComposeLibraryAccessors`, `AndroidxComposeUiTestLibraryAccessors`, `AndroidxLifecycleViewmodelLibraryAccessors`, `KotlinxSerializationLibraryAccessors`, `AndroidxWorkLibraryAccessors`, `AndroidxTestLibraryAccessors`, `AndroidxDatastoreLibraryAccessors`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `GateLogDao` be split into smaller, more focused modules?**
   _Cohesion score 0.03292273236282195 - nodes in this community are weakly interconnected._
-- **Why does `LibrariesForLibs` connect `LibrariesForLibs` to `GateLogDao`, `NotificationMetadataDao`, `AndroidxLifecycleLivedataLibraryAccessors`, `AndroidxActivityLibraryAccessors`, `AndroidxLifecycleViewmodelLibraryAccessors`, `AppEntity`, `AndroidxComposeUiToolingLibraryAccessors`, `AndroidxTestEspressoLibraryAccessors`, `org.gradle.api.internal.catalog.AbstractExternalDependencyFactory`, `AndroidxComposeUiLibraryAccessors`, `AndroidxLifecycleLibraryAccessors`, `LibrariesForLibs`, `AndroidxNavigationLibraryAccessors`, `AndroidxWindowLibraryAccessors`, `AndroidxLibraryAccessors`, `AndroidxLifecycleRuntimeLibraryAccessors`, `AndroidxTestLibraryAccessors`, `KotlinxCoroutinesLibraryAccessors`, `AndroidxComposeLibraryAccessors`, `AndroidxComposeUiTestLibraryAccessors`, `KotlinxSerializationLibraryAccessors`, `AndroidxWorkLibraryAccessors`, `AndroidxDatastoreLibraryAccessors`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `AppInfo` connect `AppInfo` to `HomeScreen.kt`, `SettingsScreen.kt`, `SettingsScreen.kt`, `MainActivity.kt`, `HomeScreen.kt`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `SubDependencyFactory` be split into smaller, more focused modules?**
-  _Cohesion score 0.03773584905660377 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.037037037037037035 - nodes in this community are weakly interconnected._

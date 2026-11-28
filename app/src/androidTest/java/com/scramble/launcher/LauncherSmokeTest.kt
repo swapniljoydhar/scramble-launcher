@@ -1,7 +1,9 @@
 package com.scramble.launcher
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +21,15 @@ import org.junit.runner.RunWith
 class LauncherSmokeTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    @Test
+    fun homeActivityDoesNotLockScreenOrientation() {
+        val homeActivity = context.packageManager.getActivityInfo(
+            ComponentName(context, MainActivity::class.java),
+            0
+        )
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, homeActivity.screenOrientation)
+    }
 
     @Test
     fun drawerListsInstalledAppsAndSystemSettingsReturnsHome() {
@@ -32,7 +44,10 @@ class LauncherSmokeTest {
             device.click(width / 2, (height * 0.91f).toInt())
 
             assertNotNull("Drawer should open", device.wait(Until.findObject(By.text("Apps")), 5_000))
-            assertNotNull("Installed Brave browser should appear in the drawer", device.wait(Until.findObject(By.text("Brave")), 10_000))
+            assertNotNull(
+                "Installed Brave browser should appear in the drawer",
+                device.wait(Until.findObject(By.text("Brave")), 10_000)
+            )
 
             device.pressBack()
             device.waitForIdle()

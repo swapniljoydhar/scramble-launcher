@@ -72,6 +72,7 @@ fun OnboardingScreen(
 
 @Composable
 fun Step1Handedness(viewModel: OnboardingViewModel) {
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -96,13 +97,13 @@ fun Step1Handedness(viewModel: OnboardingViewModel) {
         ) {
             HandednessOption(
                 handedness = Handedness.LEFT,
-                selected = viewModel.uiState.value.handedness == Handedness.LEFT,
+                selected = state.handedness == Handedness.LEFT,
                 onClick = { viewModel.setHandedness(Handedness.LEFT) },
                 modifier = Modifier.weight(1f)
             )
             HandednessOption(
                 handedness = Handedness.RIGHT,
-                selected = viewModel.uiState.value.handedness == Handedness.RIGHT,
+                selected = state.handedness == Handedness.RIGHT,
                 onClick = { viewModel.setHandedness(Handedness.RIGHT) },
                 modifier = Modifier.weight(1f)
             )

@@ -1,7 +1,6 @@
 package com.scramble.launcher.ui.home
 
 import android.app.Activity
-import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
@@ -171,15 +170,6 @@ fun HomeScreen(
         launch { viewModel.anchors.collect { anchors = it } }
         launch { viewModel.grayscaleEnabled.collect { grayscaleEnabled = it } }
         launch { viewModel.sessionSeed.collect { sessionSeed = it } }
-        
-        // Set wallpaper
-        val wallpaperManager = WallpaperManager.getInstance(context)
-        try {
-            val drawable = wallpaperManager.drawable
-            // Wallpaper is automatically applied by the system
-        } catch (e: Exception) {
-            // Ignore wallpaper errors
-        }
         
         // Start widget host listening
         widgetController.startListening()
@@ -843,17 +833,17 @@ fun PageOneContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("Make this page yours", style = MaterialTheme.typography.headlineSmall)
+                Text("Choose your anchors", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Choose the apps you want within one tap. Your other apps stay in the drawer and keep their friction settings.",
+                    "Keep your essentials in the HOT zone. Other apps stay in the drawer and follow their friction settings.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(18.dp))
                 androidx.compose.material3.Button(onClick = onChooseHomeApps) {
-                    Text("Choose home apps")
+                    Text("Choose anchors")
                 }
             }
         } else {
