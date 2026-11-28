@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeScreen.kt": {
-    "mtime": 1795888210.2727857,
-    "seen": 1795888574.9337616,
-    "ast_hash": "2d939a8948d8202eca9aec53f60dc65c",
+    "mtime": 1795889023.1754384,
+    "seen": 1795889292.8556721,
+    "ast_hash": "6c8f7e10ca56dd998ac0f9f29fb4976f",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/ui/home/HomeViewModel.kt": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "app/src/androidTest/java/com/scramble/launcher/LauncherSmokeTest.kt": {
-    "mtime": 1795885642.697129,
-    "seen": 1795885772.1039102,
-    "ast_hash": "5a11049061d13d19e947021050279070",
+    "mtime": 1795889221.1250312,
+    "seen": 1795889292.8556721,
+    "ast_hash": "61627f2ae9c0211adf04b9f1a31c1016",
     "semantic_hash": ""
   },
   "app/src/main/java/com/scramble/launcher/domain/model/DefaultDockApps.kt": {

@@ -3,23 +3,25 @@ package com.scramble.launcher.ui.onboarding
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.lifecycleScope
 import com.scramble.launcher.MainActivity
 import com.scramble.launcher.ScrambleApplication
-import com.scramble.launcher.data.prefs.PreferencesRepository
 import com.scramble.launcher.ui.onboarding.OnboardingScreen
 import com.scramble.launcher.ui.onboarding.OnboardingViewModel
 import com.scramble.launcher.ui.theme.ScrambleTheme
-import kotlinx.coroutines.launch
+import android.os.Build
+import android.app.role.RoleManager
 
 class OnboardingActivity : ComponentActivity() {
-    private val prefs: PreferencesRepository by lazy { (application as ScrambleApplication).getPreferencesRepository() }
     private val viewModel: OnboardingViewModel by viewModels()
+    private val homeRoleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        openLauncher()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,18 +30,32 @@ class OnboardingActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     OnboardingScreen(
                         viewModel = viewModel,
-                        onComplete = {
-                            lifecycleScope.launch {
-                                prefs.setOnboardingCompleted(true)
-                            }
-                            val intent = Intent(this, MainActivity::class.java)
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(intent)
-                            finish()
-                        }
+                        onComplete = { viewModel.completeOnboarding(::requestHomeRole) }
                     )
                 }
             }
         }
+    }
+
+    private fun requestHomeRole() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(RoleManager::class.java)
+            if (roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true &&
+                !roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+            ) {
+                homeRoleRequest.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                return
+            }
+        }
+        openLauncher()
+    }
+
+    private fun openLauncher() {
+        startActivity(
+            Intent(this, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+            )
+        )
+        finish()
     }
 }

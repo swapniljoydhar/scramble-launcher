@@ -425,7 +425,6 @@ fun Step4Preset(viewModel: OnboardingViewModel, onComplete: () -> Unit) {
                 Text("Back")
             }
             Button(onClick = {
-                viewModel.completeOnboarding()
                 onComplete()
             }, enabled = state.preset.isNotBlank()) {
                 Text("Finish")

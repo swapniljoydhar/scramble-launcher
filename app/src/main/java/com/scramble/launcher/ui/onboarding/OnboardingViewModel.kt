@@ -1,9 +1,6 @@
 package com.scramble.launcher.ui.onboarding
 
 import android.app.Application
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scramble.launcher.ScrambleApplication
@@ -99,7 +96,7 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.value = _uiState.value.copy(preset = preset)
     }
 
-    fun completeOnboarding() {
+    fun completeOnboarding(onFinished: () -> Unit) {
         viewModelScope.launch {
             prefs.setHandedness(_uiState.value.handedness)
             prefs.setAnchors(_uiState.value.selectedAnchors)
@@ -133,14 +130,8 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
                 }
             }
 
-            // Request ROLE_HOME
-            val application = getApplication<Application>()
-            val roleManager = application.getSystemService(android.app.role.RoleManager::class.java)
-            val intent = roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            application.startActivity(intent)
-
             prefs.setOnboardingCompleted(true)
+            onFinished()
         }
     }
 }
