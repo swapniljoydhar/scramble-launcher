@@ -18,7 +18,8 @@ class HomeFolderStore(context: Context) {
                 packageNames = item.optJSONArray("packages").toStringList(),
                 page = item.optInt("page", 1),
                 row = item.optInt("row"),
-                col = item.optInt("col")
+                col = item.optInt("col"),
+                grayscaleEnabled = if (item.has("grayscaleEnabled")) item.optBoolean("grayscaleEnabled") else null
             ).takeIf { it.id.isNotBlank() && it.packageNames.isNotEmpty() }
         }
     }.getOrDefault(emptyList())
@@ -33,9 +34,20 @@ class HomeFolderStore(context: Context) {
                 put("page", folder.page)
                 put("row", folder.row)
                 put("col", folder.col)
+                folder.grayscaleEnabled?.let { put("grayscaleEnabled", it) }
             })
         }
         preferences.edit().putString(KEY_FOLDERS, array.toString()).apply()
+    }
+
+    fun loadHiddenHomePackages(): Set<String> = runCatching {
+        JSONArray(preferences.getString(KEY_HIDDEN_HOME_PACKAGES, "[]")).toStringList().toSet()
+    }.getOrDefault(emptySet())
+
+    fun saveHiddenHomePackages(packages: Set<String>) {
+        preferences.edit()
+            .putString(KEY_HIDDEN_HOME_PACKAGES, JSONArray(packages.sorted()).toString())
+            .apply()
     }
 
     private fun JSONArray?.toStringList(): List<String> = this?.let { array ->
@@ -44,5 +56,6 @@ class HomeFolderStore(context: Context) {
 
     private companion object {
         const val KEY_FOLDERS = "folders"
+        const val KEY_HIDDEN_HOME_PACKAGES = "hidden_home_packages"
     }
 }

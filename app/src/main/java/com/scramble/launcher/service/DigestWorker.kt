@@ -125,7 +125,9 @@ class DigestWorker(
         val appNames = orderedMetadata.associate { it.packageName to appLabel(it.packageName) }
         val activeTags = orderedMetadata.mapTo(mutableSetOf()) { notificationTag(it.packageName) }
         notificationManager.activeNotifications
-            .filter { it.groupKey == DIGEST_GROUP && it.id != SUMMARY_ID && it.tag !in activeTags }
+            .filter { DigestNotificationPolicy.isStale(
+                it.groupKey, DIGEST_GROUP, it.id, SUMMARY_ID, it.tag, activeTags
+            ) }
             .forEach { notificationManager.cancel(it.tag, it.id) }
 
         orderedMetadata.forEach { metadata ->

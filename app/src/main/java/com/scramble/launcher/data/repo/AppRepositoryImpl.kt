@@ -15,6 +15,7 @@ import com.scramble.launcher.data.database.LastReasonDao
 import com.scramble.launcher.data.database.NotificationMetadataDao
 import com.scramble.launcher.data.database.PlacementDao
 import com.scramble.launcher.data.database.ScrambleDatabase
+import com.scramble.launcher.data.icons.LauncherActivityCatalog
 import com.scramble.launcher.data.database.SessionSeedDao
 import com.scramble.launcher.data.prefs.PreferencesRepository
 import com.scramble.launcher.domain.model.Anchor
@@ -85,12 +86,13 @@ class AppRepositoryImpl(
     override val anchors: Flow<List<Anchor>> = prefs.anchors
 
     override suspend fun refreshApps() = refreshMutex.withLock {
+        LauncherActivityCatalog.invalidateAll()
         val profiles = userManager.userProfiles
         val currentUser = android.os.Process.myUserHandle()
 
         for (profile in profiles) {
             val isWorkProfile = profile != currentUser
-            val activities = launcherApps.getActivityList(null, profile)
+            val activities = LauncherActivityCatalog.getActivities(context, profile)
             if (activities.isEmpty()) {
                 // A locked work profile can temporarily hide launchable activities.
                 // For an unlocked profile, an empty list is authoritative: remove

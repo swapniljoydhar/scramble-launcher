@@ -159,14 +159,13 @@ object GeometryEngine {
 
     private fun generateAnchorPositions(hotRect: Rect, count: Int): List<GridCell> {
         val cells = mutableListOf<GridCell>()
-        val availableCols = GRID_COLS
         if (count == 0) return cells
-        
-        // Distribute anchors evenly across the hot zone width
-        val spacing = availableCols / (count + 1)
-        for (i in 1..count) {
-            val col = (i * spacing) % availableCols
-            cells.add(GridCell(row = 0, col = col))
+
+        // Spread anchors evenly across the available columns without integer-division collisions.
+        for (i in 0 until count) {
+            val col = i % GRID_COLS
+            val row = i / GRID_COLS
+            cells.add(GridCell(row = row, col = col))
         }
         return cells
     }

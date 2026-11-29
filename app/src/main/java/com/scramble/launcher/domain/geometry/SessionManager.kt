@@ -42,6 +42,8 @@ class SessionManager(
     private var unlockReceiver: BroadcastReceiver? = null
     private var timeBasedJob: Job? = null
     private var modeJob: Job? = null
+    private val initializationLock = Any()
+    @Volatile private var initialized = false
 
     private val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val _sessionSeed = MutableLiveData<Long>()
@@ -51,10 +53,17 @@ class SessionManager(
     fun startObserving() {
         if (modeJob?.isActive == true) return
         modeJob = ioScope.launch {
+            val restored = restoreLastSession()
+            if (restored != null) {
+                currentSessionId.set("last")
+                currentSeed.set(restored)
+                _sessionSeed.postValue(restored)
+            }
+            synchronized(initializationLock) { initialized = true }
             prefs.sessionMode.distinctUntilChanged().collectLatest { mode ->
                 unregisterReceivers()
                 registerReceivers(mode)
-                startNewSession()
+                if (restored == null) startNewSession()
             }
         }
     }
@@ -112,6 +121,7 @@ class SessionManager(
     }
 
     fun startNewSession() {
+        if (!initialized) return
         val sessionId = java.util.UUID.randomUUID().toString()
         val seed = currentSeed.updateAndGet { previous ->
             maxOf(System.currentTimeMillis(), previous + 1L)
@@ -124,6 +134,12 @@ class SessionManager(
             sessionSeedDao.insert(
                 com.scramble.launcher.data.database.SessionSeedEntity(
                     sessionId = sessionId,
+                    seed = seed
+                )
+            )
+            sessionSeedDao.insert(
+                com.scramble.launcher.data.database.SessionSeedEntity(
+                    sessionId = LAST_SESSION_KEY,
                     seed = seed
                 )
             )
@@ -147,6 +163,10 @@ class SessionManager(
     }
 
     suspend fun restoreLastSession(): Long? {
-        return sessionSeedDao.getSeed("last")?.seed
+        return sessionSeedDao.getLastSeed()?.seed
+    }
+
+    companion object {
+        private const val LAST_SESSION_KEY = "last"
     }
 }

@@ -1,53 +1,85 @@
 # Scramble Launcher
 
-Scramble is an Android home screen designed to interrupt automatic app opening. It keeps familiar launcher basics—an app grid, dock, drawer, folders, and widgets—while arranging chosen apps into **HOT**, **WARM**, and **COLD** attention zones. The intent is a small nudge that adds awareness without blocking the user from their apps.
+Scramble is an Android home launcher built to make habitual app opening more deliberate. It keeps the normal launcher essentials—home pages, an app drawer, folders, widgets, and a dock—while adding session-based app placement, per-app friction settings, and an optional notification digest flow.
 
-M1 (the home screen) and M2 (notification holding and release) are the core. M3 customization is still in progress; this repository is an active development project, not a finished release.
+> **Status:** Active development. M1 (launcher and friction flow) and M2 (Quiet notification digests) are the current focus. M3 customization is not represented as complete. Debug builds are supported; release signing and release validation are not configured.
 
-## What’s here
+## Features
 
-- **M1 · Home:** configurable anchors, shuffled app placement, multi-page swiping, draggable app shortcuts, folders, widgets, and a persistent dock.
-- **App drawer:** open it with the dock button or by swiping up. The drawer lists launchable apps available to the current Android user/profile.
-- **M2 · Attention tools:** optional notification holding and digest/release flows. Notification access is granted by the user in Android Settings.
-- **Settings:** launcher preferences and shortcuts to the phone’s own system settings. Scramble does not silently change protected system settings.
-- **Adaptive icon:** the offset tiles represent app locations shifting; Android’s monochrome icon uses the same mark for themed-icon surfaces.
+- **Home and app management:** multi-page grid, dock, searchable alphabetical drawer, work-profile apps, folders, and Android widgets.
+- **Friction controls:** anchor, move, ask, and maze app dials; session modes control when app positions are reshuffled.
+- **Quiet mode:** optional per-app notification holding and scheduled digests. Notification access is granted by the user in Android Settings. Scramble stores package names and notification counts/timestamps for digests, not notification text.
+- **Progress:** plain-language activity totals and pause badges in launcher settings.
+- **System boundaries:** Android controls Recents, wallpaper selection, system settings, profile access, and special permissions. Scramble does not change the device's rotation setting.
 
-Features and behavior can vary by Android version and device manufacturer. In particular, Android and OEM policies control notification access, widgets, profiles, and navigation behavior.
+Newly detected launchable apps are placed into the first available home cell. Scramble does not import another launcher's grid positions. Existing Scramble placements and folder settings are kept in app storage across normal app updates.
 
-## Build
+## Requirements
 
-Requirements: Android Studio or Android SDK, JDK 17, and the Android SDK platform/build tools configured locally.
+- JDK 17
+- Android SDK Platform 36 and Android SDK Build Tools
+- Android Studio (recommended) or the included Gradle wrapper
+- Android 12 / API 31 or newer to run the app
 
-On Windows, build the debug app:
+The project uses the Gradle wrapper. Do not set `org.gradle.java.home` to a machine-specific path in the repository; configure `JAVA_HOME` or your IDE's Gradle JDK locally.
+
+## Build from source
+
+Open this repository's root directory in Android Studio and allow Gradle to sync, or run the wrapper from a terminal.
+
+Windows PowerShell:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Run local unit tests:
+macOS or Linux:
 
-```powershell
-.\gradlew.bat :app:testDebugUnitTest
+```bash
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The debug APK is created at `app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Generated APKs and local SDK configuration are intentionally excluded from Git; clone the source and build your own package. To use Scramble as the home app, select it in Android's default Home app settings. Quiet mode requires enabling notification access in Android Settings and opting in to apps from Scramble settings.
 
-## Project map
+## Tests
+
+Run JVM unit tests:
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+Run device or emulator tests on Android 12 / API 31 or newer:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Some platform flows require manual setup on the test device, including setting Scramble as the Home app and granting notification-listener access. OEM behavior can differ from emulator behavior.
+
+GitHub Actions runs unit tests and assembles the debug APK for pushes and pull requests.
+
+## Project layout
 
 ```text
 app/src/main/java/com/scramble/launcher/
   data/        Room database, preferences, app and icon repositories
-  domain/      App models, attention zones, session and gate logic
+  domain/      App models, geometry, session and gate logic
   service/     Notification listener and digest worker
-  ui/          Home, drawer, folders, gate, onboarding, settings, widgets, theme
+  ui/          Home, drawer, folders, gate, onboarding, settings, widgets and theme
 app/src/main/res/             Android resources and adaptive launcher icon
-app/src/test/                 Local unit tests
-app/src/androidTest/           Device-driven smoke tests
-graphify-out/                 Generated code relationship graph and reports
+app/src/test/                 JVM unit tests
+app/src/androidTest/           Device and emulator tests
+gradle/                       Gradle wrapper configuration
+.github/workflows/             Continuous integration
 ```
 
-## Design direction
+## Reference projects and licensing
 
-The home screen borrows interaction conventions such as the persistent dock and separate all-apps drawer from Android launchers. Scramble’s attention zones and friction model are its own design. Reference projects inform behavior; their source code is not copied into this repository.
+Launcher projects informed interaction review. This repository does not include copied source from those projects. Their licenses differ, and some local reference trees contain decompiled proprietary APK code. This project currently has no root `LICENSE` file; no open-source reuse license is granted by this repository yet.
 
-The interface uses the phone’s system theme where available. System UI, lock screen, and system-app theming remain controlled by Android or the device manufacturer; Scramble controls its own launcher surfaces and icon treatment.
+## Known limits
+
+- Wallpaper and Recents behavior are provided by Android or installed system apps.
+- Widget binding, work profiles, notification access, and background delivery depend on Android and OEM behavior.
+- The app has a debug build path; a production signing key and release process have not been set up.

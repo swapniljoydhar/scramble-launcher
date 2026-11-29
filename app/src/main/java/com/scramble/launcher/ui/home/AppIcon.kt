@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.content.Context
 import android.content.ComponentName
-import android.content.pm.LauncherApps
+import android.util.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Image
@@ -46,7 +46,19 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.scramble.launcher.data.icons.IconPackManager
+import com.scramble.launcher.data.icons.LauncherActivityCatalog
 import com.scramble.launcher.domain.model.AppInfo
+
+private object AppIconCache {
+    private val bitmaps = object : LruCache<String, Bitmap>(8 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
+    }
+
+    fun getOrLoad(key: String, load: () -> Bitmap?): Bitmap? =
+        bitmaps.get(key) ?: load()?.also { bitmap ->
+            if (!bitmap.isRecycled) bitmaps.put(key, bitmap)
+        }
+}
 
 @Composable
 fun AppIcon(
@@ -55,6 +67,7 @@ fun AppIcon(
     label: String = "",
     showLabel: Boolean = false,
     grayscale: Boolean = false,
+    labelColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     iconPack: String = "",
     iconPackPackage: String = "",
     hasNotificationDot: Boolean = false,
@@ -85,10 +98,19 @@ fun AppIcon(
         iconPackPackage
     ) {
         val bitmap = withContext(Dispatchers.IO) {
-            val packIcon = if (iconPackPackage.isNotBlank()) {
-                iconPackManager.loadIcon(iconPackPackage, app.packageName, app.componentName)
-            } else null
-            packIcon ?: loadSystemAppIcon(context, app)
+            val key = listOf(
+                app.packageName,
+                app.componentName.orEmpty(),
+                app.isWorkProfile.toString(),
+                iconPackPackage,
+                context.resources.displayMetrics.densityDpi.toString()
+            ).joinToString("|")
+            AppIconCache.getOrLoad(key) {
+                val packIcon = if (iconPackPackage.isNotBlank()) {
+                    iconPackManager.loadIcon(iconPackPackage, app.packageName, app.componentName)
+                } else null
+                packIcon ?: loadSystemAppIcon(context, app)
+            }
         }
         value = bitmap?.asImageBitmap()
     }
@@ -148,7 +170,7 @@ fun AppIcon(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = labelColor,
                 fontWeight = FontWeight.Normal,
                 style = androidx.compose.ui.text.TextStyle(
                     shadow = androidx.compose.ui.graphics.Shadow(
@@ -162,19 +184,18 @@ fun AppIcon(
     }
 }
 
+
 private fun loadSystemAppIcon(context: Context, app: AppInfo): Bitmap? = runCatching {
-    val launcherApps = context.getSystemService(LauncherApps::class.java)
     val userManager = context.getSystemService(android.os.UserManager::class.java)
     val currentUser = android.os.Process.myUserHandle()
     val targetUser = if (app.isWorkProfile) {
         userManager.userProfiles.firstOrNull { it != currentUser }
     } else currentUser
     val component = app.componentName?.let(ComponentName::unflattenFromString)
-    val profileIcon = if (targetUser != null) {
-        launcherApps.getActivityList(app.packageName, targetUser)
-            .firstOrNull { component == null || it.componentName == component }
+    val profileIcon = targetUser?.let { user ->
+        LauncherActivityCatalog.findActivity(context, user, app.packageName, component)
             ?.getIcon(context.resources.displayMetrics.densityDpi)
-    } else null
+    }
     val drawable = profileIcon ?: if (app.isWorkProfile) null
         else context.packageManager.getApplicationIcon(app.packageName)
     drawable?.let {
