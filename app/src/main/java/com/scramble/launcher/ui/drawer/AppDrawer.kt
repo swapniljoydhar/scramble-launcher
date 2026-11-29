@@ -1,7 +1,7 @@
 package com.scramble.launcher.ui.drawer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,11 +61,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun AppDrawer(
     viewModel: AppDrawerViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
     onAppClick: (AppInfo) -> Unit,
+    onAppLongClick: (AppInfo) -> Unit,
     onDismiss: () -> Unit
 ) {
     val apps by viewModel.allApps.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -168,7 +169,10 @@ fun AppDrawer(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onAppClick(item) }
+                                    .combinedClickable(
+                                        onClick = { onAppClick(item) },
+                                        onLongClick = { onAppLongClick(item) }
+                                    )
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)

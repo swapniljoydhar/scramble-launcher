@@ -1,9 +1,7 @@
 package com.scramble.launcher.ui.folder
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,10 +36,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,15 +50,20 @@ import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.home.AppIcon
 import java.util.Random
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun FolderScreen(
     apps: List<AppInfo>,
     onDismiss: () -> Unit,
     onAppClick: (AppInfo) -> Unit,
-    onDragOut: (AppInfo) -> Unit,
+    onAppLongClick: (AppInfo) -> Unit = {},
     sessionSeed: Long = System.currentTimeMillis(),
+    globalGrayscaleEnabled: Boolean = false,
+    folderGrayscaleEnabled: Boolean? = null,
+    onGrayscaleEnabledChange: (Boolean) -> Unit = {},
     folderName: String = "Folder",
     onRename: (String) -> Unit = {},
+    onDelete: () -> Unit = {},
     iconPack: String = "",
     iconPackPackage: String = ""
 ) {
@@ -64,9 +71,10 @@ fun FolderScreen(
         val random = Random(sessionSeed)
         apps.shuffled(random)
     }
-    var grayscaleEnabled by remember { mutableStateOf(false) }
+    val grayscaleEnabled = folderGrayscaleEnabled ?: globalGrayscaleEnabled
     var showRenameDialog by remember { mutableStateOf(false) }
     var renameText by remember { mutableStateOf(folderName) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -76,26 +84,32 @@ fun FolderScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header with folder name, grayscale toggle, and rename button
+            // Keep folder actions inside the safe area and on one row.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = folderName,
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Switch(
                         checked = grayscaleEnabled,
-                        onCheckedChange = { grayscaleEnabled = it }
+                        onCheckedChange = onGrayscaleEnabledChange,
+                        modifier = Modifier.semantics { contentDescription = "Grayscale app icons" }
                     )
                     IconButton(
                         onClick = {
@@ -108,18 +122,13 @@ fun FolderScreen(
                             contentDescription = "Rename folder"
                         )
                     }
+                    IconButton(onClick = { showDeleteDialog = true }) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Delete folder")
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close folder")
+                    }
                 }
-            }
-
-            // Close button
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.End)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Close folder"
-                )
             }
 
             // 2-column grid
@@ -128,31 +137,15 @@ fun FolderScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxWidth().weight(1f)
             ) {
                 items(shuffledApps) { app ->
-                    val appModifier = androidx.compose.ui.Modifier
+                    val appModifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onAppClick(app) }
-                        .pointerInput(app) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                },
-                                onDragEnd = {
-                                    onDragOut(app)
-                                }
-                            )
-                        }
-                        .pointerInput(app) {
-                            detectTapGestures(
-                                onLongPress = {
-                                    renameText = folderName
-                                    showRenameDialog = true
-                                }
-                            )
-                        }
+                        .combinedClickable(
+                            onClick = { onAppClick(app) },
+                            onLongClick = { onAppLongClick(app) }
+                        )
 
                     Box(modifier = appModifier) {
                         AppIcon(
@@ -192,6 +185,23 @@ fun FolderScreen(
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(onClick = { showRenameDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showDeleteDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete folder?") },
+            text = { Text("The apps in this folder will return to the home screen.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    showDeleteDialog = false
+                    onDelete()
+                }) { Text("Delete folder") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
             }
         )
     }

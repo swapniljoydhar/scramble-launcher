@@ -110,11 +110,8 @@ class NotificationListener : NotificationListenerService() {
         )
 
     private suspend fun flushHeldNotifications() {
-        val packages = heldPackagesMutex.withLock {
-            heldPackages.toList().also { heldPackages.clear() }
-        }
-        val hasHeldMetadata = packages.any { (metadataDao.getMetadata(it)?.count ?: 0) > 0 }
-        if (hasHeldMetadata) {
+        heldPackagesMutex.withLock { heldPackages.clear() }
+        if (metadataDao.hasUnreadNotifications()) {
             val quietStillEnabled = prefs.quietEnabled.first()
             DigestWorker.scheduleImmediateDigest(this, deliverWhenQuietDisabled = !quietStillEnabled)
         }

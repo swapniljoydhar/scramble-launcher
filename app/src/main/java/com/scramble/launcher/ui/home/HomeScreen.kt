@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -69,6 +70,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -89,6 +91,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.view.WindowCompat
 import com.scramble.launcher.R
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppDial
@@ -114,7 +117,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Spacer
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
@@ -129,6 +132,7 @@ fun HomeScreen(
     var showSettings by remember { mutableStateOf(false) }
     var longPressApp by remember { mutableStateOf<AppInfo?>(null) }
     var showWidgetPicker by remember { mutableStateOf(false) }
+    var pendingWidgetPackage by remember { mutableStateOf<String?>(null) }
 
     var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     var placements by remember { mutableStateOf<List<Placement>>(emptyList()) }
@@ -136,10 +140,23 @@ fun HomeScreen(
     var grayscaleEnabled by remember { mutableStateOf(false) }
     var sessionSeed by remember { mutableStateOf(viewModel.sessionSeed.value) }
     var manualPlacementOverrides by remember { mutableStateOf<Map<String, Placement>>(emptyMap()) }
+    var appsLoaded by remember { mutableStateOf(false) }
+    var placementsLoaded by remember { mutableStateOf(false) }
+    var anchorsLoaded by remember { mutableStateOf(false) }
+    var generatedPlacements by remember { mutableStateOf<List<Placement>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    SideEffect {
+        WindowCompat.getInsetsController((context as Activity).window, (context as Activity).window.decorView).apply {
+            val lightSurfaceVisible = showSettings || showFolder || showDrawer || showWidgetPicker
+            isAppearanceLightStatusBars = lightSurfaceVisible
+            isAppearanceLightNavigationBars = lightSurfaceVisible
+        }
+    }
     val folderStore = remember { HomeFolderStore(context) }
     var folders by remember { mutableStateOf(folderStore.load()) }
+    var hiddenHomePackages by remember { mutableStateOf(folderStore.loadHiddenHomePackages()) }
+    val homeApps = remember(apps, hiddenHomePackages) { visibleHomeApps(apps, hiddenHomePackages) }
     var pendingLaunchApp by remember { mutableStateOf<AppInfo?>(null) }
     val anchorPackageNames = remember(anchors) { anchors.mapTo(mutableSetOf()) { it.packageName } }
     
@@ -149,11 +166,17 @@ fun HomeScreen(
     var widgetProviders by remember { mutableStateOf<Map<Int, AppWidgetProviderInfo>>(emptyMap()) }
     var widgetPages by remember { mutableStateOf(widgetIds.associateWith(widgetController::getWidgetPage)) }
     var pendingWidgetPage by remember { mutableStateOf(0) }
-    val appPageCount = if (anchors.isEmpty()) 1 else
-        1 + ((apps.size - anchors.size).coerceAtLeast(0) + 19) / 20
+    val visibleAnchorCount = anchors.count { it.packageName !in hiddenHomePackages }
+    val appPageCount = if (visibleAnchorCount == 0) 1 else
+        1 + ((homeApps.size - visibleAnchorCount).coerceAtLeast(0) + 19) / 20
+    val savedPageCount = maxOf(
+        placements.maxOfOrNull { it.page + 1 } ?: 1,
+        generatedPlacements.maxOfOrNull { it.page + 1 } ?: 1,
+        manualPlacementOverrides.values.maxOfOrNull { it.page + 1 } ?: 1
+    ).coerceAtLeast(1)
     val lastFolderPageCount = (folders.maxOfOrNull { it.page + 1 } ?: 1).coerceAtLeast(1)
     val lastWidgetPageCount = (widgetPages.values.maxOrNull()?.plus(1) ?: 1).coerceAtLeast(1)
-    val pageCount = maxOf(appPageCount, lastFolderPageCount, lastWidgetPageCount)
+    val pageCount = maxOf(appPageCount, savedPageCount, lastFolderPageCount, lastWidgetPageCount)
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
@@ -178,9 +201,9 @@ fun HomeScreen(
     }
 
     LaunchedEffect(Unit) {
-        launch { viewModel.apps.collect { apps = it } }
-        launch { viewModel.placements.collect { placements = it } }
-        launch { viewModel.anchors.collect { anchors = it } }
+        launch { viewModel.apps.collect { apps = it; appsLoaded = true } }
+        launch { viewModel.placements.collect { placements = it; placementsLoaded = true } }
+        launch { viewModel.anchors.collect { anchors = it; anchorsLoaded = true } }
         launch { viewModel.grayscaleEnabled.collect { grayscaleEnabled = it } }
         launch { viewModel.sessionSeed.collect { sessionSeed = it } }
         
@@ -206,27 +229,46 @@ fun HomeScreen(
         widgetProviders = providersMap
     }
 
+    LaunchedEffect(apps) {
+        val installedPackages = apps.mapTo(mutableSetOf()) { it.packageName }
+        val retainedHiddenPackages = retainInstalledHiddenPackages(hiddenHomePackages, installedPackages)
+        if (retainedHiddenPackages != hiddenHomePackages) {
+            hiddenHomePackages = retainedHiddenPackages
+            folderStore.saveHiddenHomePackages(retainedHiddenPackages)
+        }
+    }
+
     // Get screen metrics for GeometryEngine
     val screenMetrics = rememberScreenMetrics(
         handedness = viewModel.prefs.handedness.collectAsStateWithLifecycle(initialValue = GeometryEngine.Handedness.RIGHT).value
     )
 
     // Generate placements using GeometryEngine when session seed changes
-    val generatedPlacements = remember(sessionSeed, apps, anchors, screenMetrics) {
-        if (apps.isEmpty() || anchors.isEmpty()) emptyList() else {
-            val geometryEngine = (context.applicationContext as com.scramble.launcher.ScrambleApplication)
-                .getGeometryEngine()
-            val anchorPkgs = anchors.map { it.packageName }
-            val allAppPackages = apps.map { it.packageName }
-            geometryEngine.generatePlacements(allAppPackages, anchorPkgs, geometryEngine.computeZones(screenMetrics), sessionSeed)
+    LaunchedEffect(sessionSeed, apps, anchors, placements, folders, screenMetrics, appsLoaded, placementsLoaded, anchorsLoaded) {
+        if (!appsLoaded || !placementsLoaded || !anchorsLoaded || apps.isEmpty()) return@LaunchedEffect
+        if (placements.isNotEmpty()) {
+            generatedPlacements = emptyList()
+            return@LaunchedEffect
         }
-    }
-
-    // Save generated placements to database
-    LaunchedEffect(generatedPlacements) {
-        if (generatedPlacements.isNotEmpty()) {
-            launch { viewModel.appRepository.savePlacements(generatedPlacements, sessionSeed) }
-        }
+        val geometryEngine = (context.applicationContext as com.scramble.launcher.ScrambleApplication)
+            .getGeometryEngine()
+        val anchorPackages = anchors.map { it.packageName }.toSet()
+        val oldAnchorPositions = anchors.mapNotNull { anchor ->
+            viewModel.appRepository.getPlacement(anchor.packageName)?.let { anchor.packageName to it }
+        }.toMap()
+        val generated = reserveFolderCells(geometryEngine.generatePlacements(
+            apps.map { it.packageName },
+            anchors.map { it.packageName },
+            geometryEngine.computeZones(screenMetrics),
+            sessionSeed
+        ).map { placement ->
+            val oldPosition = oldAnchorPositions[placement.packageName]
+            if (placement.packageName in anchorPackages && oldPosition != null) {
+                oldPosition.copy(sessionSeed = sessionSeed)
+            } else placement
+        }, folders)
+        generatedPlacements = generated
+        if (generated.isNotEmpty()) viewModel.appRepository.savePlacements(generated, sessionSeed)
     }
 
     // Clean up widget host on dispose
@@ -236,13 +278,47 @@ fun HomeScreen(
         }
     }
 
-    val anchorPkgs = anchors.map { it.packageName }.toSet()
-    val frictionApps = apps.filter { app -> app.packageName !in anchorPkgs }
+    val frictionApps = homeApps
 
     // Use generated placements from GeometryEngine, fall back to database placements
-    val effectivePlacements = remember(placements, generatedPlacements) {
-        if (generatedPlacements.isNotEmpty()) generatedPlacements else placements
+    val effectivePlacements = remember(placements, generatedPlacements, apps) {
+        if (placements.isNotEmpty()) {
+            val currentPackages = apps.mapTo(mutableSetOf()) { it.packageName }
+            placements.filter { it.packageName in currentPackages }
+        } else generatedPlacements
     }.map { placement -> manualPlacementOverrides[placement.packageName] ?: placement }
+
+    LaunchedEffect(placements, folders, placementsLoaded, sessionSeed) {
+        if (!placementsLoaded || placements.isEmpty()) return@LaunchedEffect
+        val reserved = reserveFolderCells(placements, folders)
+        if (reserved != placements) {
+            manualPlacementOverrides = reserved.associateBy { it.packageName }
+            viewModel.appRepository.savePlacements(reserved, sessionSeed)
+        }
+    }
+
+    LaunchedEffect(apps, placements, placementsLoaded, sessionSeed, folders) {
+        if (!placementsLoaded || placements.isEmpty() || apps.isEmpty()) return@LaunchedEffect
+        val missingApps = apps.filterNot { app -> placements.any { it.packageName == app.packageName } }
+        if (missingApps.isEmpty()) return@LaunchedEffect
+
+        val occupied = placements.groupBy { it.page }.mapValues { (_, entries) ->
+            entries.mapTo(mutableSetOf()) { it.row.coerceIn(0, 4) * 4 + it.col.coerceIn(0, 3) }
+        }.toMutableMap()
+        folders.forEach { folder ->
+            occupied.getOrPut(folder.page) { mutableSetOf() }.add(folder.row.coerceIn(0, 4) * 4 + folder.col.coerceIn(0, 3))
+        }
+        val lastPage = maxOf(1, placements.maxOfOrNull { it.page } ?: 1, folders.maxOfOrNull { it.page } ?: 1)
+        val additions = missingApps.sortedBy { it.label.lowercase() }.map { app ->
+            val page = (1..lastPage).firstOrNull { page -> occupied[page].orEmpty().size < 20 } ?: lastPage + 1
+            val cells = occupied.getOrPut(page) { mutableSetOf() }
+            val cell = (0 until 20).firstOrNull { it !in cells } ?: 0
+            cells += cell
+            Placement(app.packageName, page, cell / 4, cell % 4, Zone.COLD, sessionSeed)
+        }
+        placements = (placements + additions).distinctBy { it.packageName }
+        viewModel.appRepository.savePlacements(additions, sessionSeed)
+    }
 
     LaunchedEffect(sessionSeed) { manualPlacementOverrides = emptyMap() }
 
@@ -259,6 +335,101 @@ fun HomeScreen(
             }
             manualPlacementOverrides = updated.associateBy { it.packageName }
             scope.launch { viewModel.appRepository.savePlacements(updated, sessionSeed) }
+        }
+    }
+
+    val moveAppToCell: (AppInfo, Int, Int, Int) -> Unit = { app, page, row, col ->
+        val targetOccupied = effectivePlacements.any {
+            it.packageName != app.packageName && it.page == page && it.row == row && it.col == col
+        } || folders.any { it.page == page && it.row == row && it.col == col }
+        val current = effectivePlacements.firstOrNull { it.packageName == app.packageName }
+        if (!targetOccupied && current != null &&
+            (current.page != page || current.row != row || current.col != col)
+        ) {
+            val moved = current.copy(page = page, row = row, col = col)
+            val updated = effectivePlacements.map { if (it.packageName == app.packageName) moved else it }
+            manualPlacementOverrides = updated.associateBy { it.packageName }
+            scope.launch { viewModel.appRepository.savePlacements(updated, sessionSeed) }
+        }
+    }
+
+    val addAppToFolder: (AppInfo, HomeFolder) -> Unit = { app, folder ->
+        if (app.packageName !in folder.packageNames) {
+            folders = folders.mapNotNull { existing ->
+                when {
+                    existing.id == folder.id -> existing.copy(packageNames = existing.packageNames + app.packageName)
+                    app.packageName in existing.packageNames -> {
+                        val remaining = existing.packageNames - app.packageName
+                        if (remaining.size > 1) existing.copy(packageNames = remaining) else null
+                    }
+                    else -> existing
+                }
+            }
+            folderStore.save(folders)
+        }
+    }
+
+    val deleteFolder: () -> Unit = {
+        val folder = selectedFolder
+        if (folder != null) {
+            val members = apps.filter { it.packageName in folder.packageNames }
+            val memberPackages = folder.packageNames.toSet()
+            val occupiedByPage = mutableMapOf<Int, MutableSet<Int>>()
+            effectivePlacements.filter { it.packageName !in memberPackages }.forEach { placement ->
+                occupiedByPage.getOrPut(placement.page) { mutableSetOf() }
+                    .add(placement.row.coerceIn(0, 4) * 4 + placement.col.coerceIn(0, 3))
+            }
+            folders.filterNot { it.id == folder.id }.forEach { other ->
+                occupiedByPage.getOrPut(other.page) { mutableSetOf() }
+                    .add(other.row.coerceIn(0, 4) * 4 + other.col.coerceIn(0, 3))
+            }
+            var nextPage = maxOf(1, folder.page)
+            val released = members.map { app ->
+                while ((occupiedByPage[nextPage]?.size ?: 0) >= 20) nextPage++
+                val occupied = occupiedByPage.getOrPut(nextPage) { mutableSetOf() }
+                val cell = (0 until 20).first { it !in occupied }
+                occupied += cell
+                val old = effectivePlacements.firstOrNull { it.packageName == app.packageName }
+                Placement(
+                    packageName = app.packageName,
+                    page = nextPage,
+                    row = cell / 4,
+                    col = cell % 4,
+                    zone = old?.zone ?: Zone.COLD,
+                    sessionSeed = sessionSeed
+                )
+            }
+            val updated = (effectivePlacements.filterNot { it.packageName in memberPackages } + released)
+                .distinctBy { it.packageName }
+            manualPlacementOverrides = updated.associateBy { it.packageName }
+            scope.launch { viewModel.appRepository.savePlacements(released, sessionSeed) }
+            folders = folders.filterNot { it.id == folder.id }
+            folderStore.save(folders)
+            showFolder = false
+            selectedFolderApps = null
+            selectedFolder = null
+        }
+    }
+
+    val moveAppAcrossPages: (AppInfo, Int) -> Unit = { app, direction ->
+        val current = effectivePlacements.firstOrNull { it.packageName == app.packageName }
+        if (current != null) {
+            val lastPage = maxOf(
+                effectivePlacements.maxOfOrNull { it.page } ?: 0,
+                folders.maxOfOrNull { it.page } ?: 0
+            )
+            val page = (current.page + direction).coerceIn(0, lastPage + 1)
+            if (page != current.page) {
+                val occupied = effectivePlacements
+                    .filter { it.packageName != app.packageName && it.page == page }
+                    .mapTo(mutableSetOf()) { it.row.coerceIn(0, 4) * 4 + it.col.coerceIn(0, 3) }
+                folders.filter { it.page == page }.forEach { occupied += it.row.coerceIn(0, 4) * 4 + it.col.coerceIn(0, 3) }
+                val cell = (0 until 20).firstOrNull { it !in occupied }
+                if (cell != null) {
+                    moveAppToCell(app, page, cell / 4, cell % 4)
+                    scope.launch { pagerState.animateScrollToPage(page) }
+                }
+            }
         }
     }
 
@@ -288,8 +459,6 @@ fun HomeScreen(
     }
 
     // Variables for folder drag-out handling
-    val currentPlacements = viewModel.placements.collectAsStateWithLifecycle(initialValue = emptyList()).value
-    val currentSeed = viewModel.sessionSeed.collectAsStateWithLifecycle(initialValue = System.currentTimeMillis()).value
     val currentPlacementsForDialog = viewModel.placements.collectAsStateWithLifecycle(initialValue = emptyList()).value
     val currentSeedForDialog = viewModel.sessionSeed.collectAsStateWithLifecycle(initialValue = System.currentTimeMillis()).value
 
@@ -340,6 +509,7 @@ fun HomeScreen(
             }
             GateViewModel.GateStatus.Cooldown -> {
                 pendingLaunchApp = null
+                showGate = true
                 kotlinx.coroutines.delay(2_500)
                 showGate = false
                 gateViewModel.reset()
@@ -410,13 +580,28 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     androidx.compose.material3.IconButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
+                            }
+                        },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        androidx.compose.material3.Icon(
+                            Icons.Filled.Wallpaper,
+                            contentDescription = "Change wallpaper",
+                            tint = Color.White.copy(alpha = 0.82f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    androidx.compose.material3.IconButton(
                         onClick = { showWidgetPicker = true },
                         modifier = Modifier.size(40.dp)
                     ) {
                         androidx.compose.material3.Icon(
                             Icons.Filled.Widgets,
                             contentDescription = "Add widget",
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            tint = Color.White.copy(alpha = 0.82f),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -431,7 +616,7 @@ fun HomeScreen(
                         androidx.compose.material3.Icon(
                             Icons.Filled.Settings,
                             contentDescription = "System settings",
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            tint = Color.White.copy(alpha = 0.82f),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -442,7 +627,7 @@ fun HomeScreen(
                         androidx.compose.material3.Icon(
                             Icons.Filled.Tune,
                             contentDescription = "Launcher settings",
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            tint = Color.White.copy(alpha = 0.82f),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -460,7 +645,7 @@ fun HomeScreen(
                         flingBehavior = pagerFlingBehavior
                     ) { currentPage ->
                         if (currentPage == 0) PageOneContent(
-                            apps = apps,
+                            apps = homeApps,
                             folders = folders,
                             placements = effectivePlacements,
                             grayscaleEnabled = grayscaleEnabled,
@@ -472,6 +657,9 @@ fun HomeScreen(
                                 createFolder(app1, app2)
                             },
                             onReorderApps = reorderApps,
+                            onMoveApp = moveAppToCell,
+                            onMoveAppAdjacentPage = moveAppAcrossPages,
+                            onAddAppToFolder = addAppToFolder,
                             onFolderClick = { folder ->
                                 selectedFolder = folder
                                 selectedFolderApps = apps.filter { it.packageName in folder.packageNames }
@@ -499,6 +687,9 @@ fun HomeScreen(
                                 createFolder(app1, app2)
                             },
                             onReorderApps = reorderApps,
+                            onMoveApp = moveAppToCell,
+                            onMoveAppAdjacentPage = moveAppAcrossPages,
+                            onAddAppToFolder = addAppToFolder,
                             folders = folders,
                             onFolderClick = { folder ->
                                 selectedFolder = folder
@@ -537,8 +728,8 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(if (page == pagerState.currentPage) 8.dp else 6.dp)
                                 .background(
-                                    if (page == pagerState.currentPage) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                    if (page == pagerState.currentPage) Color.White
+                                    else Color.White.copy(alpha = 0.55f),
                                     CircleShape
                                 )
                         )
@@ -602,6 +793,7 @@ fun HomeScreen(
                         showDrawer = false
                         launchOrGate(app)
                     },
+                    onAppLongClick = { app -> longPressApp = app },
                     onDismiss = { showDrawer = false }
                 )
             }
@@ -623,44 +815,18 @@ fun HomeScreen(
                     onAppClick = { app ->
                         launchOrGate(app)
                     },
-                    onDragOut = { app ->
-                        val folder = selectedFolder
-                        if (folder != null) {
-                            val folderPackages = folders.filterNot { it.id == folder.id }
-                                .flatMapTo(mutableSetOf()) { it.packageNames }
-                            val occupiedSlots = currentPlacements
-                                .filter { it.page == folder.page && it.packageName !in folderPackages }
-                                .mapTo(mutableSetOf()) { it.row * 4 + it.col }
-                            folders.filter { it.id != folder.id && it.page == folder.page }
-                                .forEach { occupiedSlots += it.row * 4 + it.col }
-                            val targetSlot = (0 until 20).firstOrNull { it !in occupiedSlots } ?: 0
-                            val newPlacement = Placement(
-                                packageName = app.packageName,
-                                page = folder.page,
-                                row = targetSlot / 4,
-                                col = targetSlot % 4,
-                                zone = Zone.COLD,
-                                sessionSeed = currentSeed
-                            )
-                            scope.launch {
-                                val updatedPlacements = currentPlacements
-                                    .filterNot { it.packageName == app.packageName } + newPlacement
-                                viewModel.appRepository.savePlacements(updatedPlacements, currentSeed)
-                            }
-                            folders = folders.mapNotNull { existing ->
-                                if (existing.id != folder.id) existing
-                                else {
-                                    val remaining = existing.packageNames - app.packageName
-                                    if (remaining.size > 1) existing.copy(packageNames = remaining) else null
-                                }
-                            }
+                    onAppLongClick = { app -> longPressApp = app },
+                    sessionSeed = sessionSeed,
+                    globalGrayscaleEnabled = grayscaleEnabled,
+                    folderGrayscaleEnabled = selectedFolder?.grayscaleEnabled,
+                    onGrayscaleEnabledChange = { enabled ->
+                        selectedFolder?.let { current ->
+                            val updated = current.copy(grayscaleEnabled = enabled)
+                            selectedFolder = updated
+                            folders = folders.map { if (it.id == updated.id) updated else it }
                             folderStore.save(folders)
                         }
-                        showFolder = false
-                        selectedFolderApps = null
-                        selectedFolder = null
                     },
-                    sessionSeed = sessionSeed,
                     folderName = selectedFolder?.name ?: "Folder",
                     onRename = { name ->
                         selectedFolder?.let { current ->
@@ -670,6 +836,7 @@ fun HomeScreen(
                             folderStore.save(folders)
                         }
                     },
+                    onDelete = deleteFolder,
                     iconPack = iconPack,
                     iconPackPackage = iconPackPackage
                 )
@@ -687,14 +854,68 @@ fun HomeScreen(
                         ) {
                             Text(app.packageName)
                             androidx.compose.material3.TextButton(onClick = {
+                                pendingWidgetPackage = app.packageName
                                 longPressApp = null
-                                scope.launch {
-                                    viewModel.appRepository.setDial(app.packageName, AppDial.MOVE)
-                                    val filteredPlacements = currentPlacementsForDialog.filter { it.packageName != app.packageName }
-                                    viewModel.appRepository.savePlacements(filteredPlacements, currentSeedForDialog)
+                                showWidgetPicker = true
+                            }) {
+                                Text("Add this app's widget")
+                            }
+                            androidx.compose.material3.TextButton(onClick = {
+                                longPressApp = null
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            android.net.Uri.parse("package:${app.packageName}")
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
                                 }
                             }) {
-                                Text("Remove from home", color = MaterialTheme.colorScheme.secondary)
+                                Text("Clear storage in Android settings")
+                            }
+                            androidx.compose.material3.TextButton(onClick = {
+                                val folder = selectedFolder?.takeIf { app.packageName in it.packageNames }
+                                longPressApp = null
+                                if (folder != null) {
+                                    val remainingPackages = folder.packageNames - app.packageName
+                                    val updatedFolders = if (remainingPackages.size >= 2) {
+                                        folders.map { existing ->
+                                            if (existing.id == folder.id) existing.copy(packageNames = remainingPackages)
+                                            else existing
+                                        }
+                                    } else {
+                                        folders.filterNot { it.id == folder.id }
+                                    }
+                                    folders = updatedFolders
+                                    folderStore.save(updatedFolders)
+                                    val restoredPlacements = reserveFolderCells(currentPlacementsForDialog, updatedFolders)
+                                    manualPlacementOverrides = restoredPlacements.associateBy { it.packageName }
+                                    scope.launch {
+                                        viewModel.appRepository.savePlacements(restoredPlacements, currentSeedForDialog)
+                                    }
+                                    if (remainingPackages.size < 2) {
+                                        showFolder = false
+                                        selectedFolderApps = null
+                                        selectedFolder = null
+                                    } else {
+                                        selectedFolder = folder.copy(packageNames = remainingPackages)
+                                        selectedFolderApps = apps.filter { it.packageName in remainingPackages }
+                                    }
+                                } else {
+                                    hiddenHomePackages = if (app.packageName in hiddenHomePackages) {
+                                        hiddenHomePackages - app.packageName
+                                    } else {
+                                        hiddenHomePackages + app.packageName
+                                    }
+                                    folderStore.saveHiddenHomePackages(hiddenHomePackages)
+                                }
+                            }) {
+                                val label = when {
+                                    selectedFolder?.packageNames?.contains(app.packageName) == true -> "Remove from folder"
+                                    app.packageName in hiddenHomePackages -> "Add to home"
+                                    else -> "Remove from home"
+                                }
+                                Text(label, color = MaterialTheme.colorScheme.secondary)
                             }
                         }
                     },
@@ -737,9 +958,11 @@ fun HomeScreen(
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     WidgetPickerSheet(
-                        onDismiss = { showWidgetPicker = false },
+                        providerPackage = pendingWidgetPackage,
+                        onDismiss = { showWidgetPicker = false; pendingWidgetPackage = null },
                         onWidgetSelected = { provider ->
                             showWidgetPicker = false
+                            pendingWidgetPackage = null
                             pendingWidgetPage = pagerState.currentPage
                             val widgetId = widgetController.allocateWidgetId()
                             pendingWidgetId = widgetId
@@ -817,7 +1040,7 @@ fun Dock(
             Icon(
                 imageVector = Icons.Filled.Apps,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = Color.White,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -834,6 +1057,9 @@ fun PageOneContent(
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
     onReorderApps: (AppInfo, AppInfo) -> Unit = { _, _ -> },
+    onMoveApp: (AppInfo, Int, Int, Int) -> Unit = { _, _, _, _ -> },
+    onMoveAppAdjacentPage: (AppInfo, Int) -> Unit = { _, _ -> },
+    onAddAppToFolder: (AppInfo, HomeFolder) -> Unit = { _, _ -> },
     onFolderClick: (HomeFolder) -> Unit,
     onChooseHomeApps: () -> Unit,
     widgetIds: Set<Int>,
@@ -899,6 +1125,9 @@ fun PageOneContent(
                 onAppLongClick = onAppLongClick,
                 onCreateFolder = onCreateFolder,
                 onReorderApps = onReorderApps,
+                onMoveApp = onMoveApp,
+                onMoveAppAdjacentPage = onMoveAppAdjacentPage,
+                onAddAppToFolder = onAddAppToFolder,
                 folders = folders,
                 onFolderClick = onFolderClick,
                 packagesWithUnread = packagesWithUnread,
@@ -911,12 +1140,14 @@ fun PageOneContent(
 @Composable
 fun WidgetPickerSheet(
     onDismiss: () -> Unit,
-    onWidgetSelected: (AppWidgetProviderInfo) -> Unit
+    onWidgetSelected: (AppWidgetProviderInfo) -> Unit,
+    providerPackage: String? = null
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val appWidgetManager = AppWidgetManager.getInstance(context)
-    val providers = remember {
+    val providers = remember(providerPackage) {
         appWidgetManager.getInstalledProviders()
+            .filter { providerPackage == null || it.provider.packageName == providerPackage }
             .sortedBy { it.loadLabel(context.packageManager).toString().lowercase() }
     }
 
@@ -937,7 +1168,7 @@ fun WidgetPickerSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Select Widget",
+                    text = if (providerPackage == null) "Select widget" else "Widgets from this app",
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onDismiss) {
@@ -950,6 +1181,14 @@ fun WidgetPickerSheet(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (providers.isEmpty()) item {
+                    Text(
+                        text = "This app does not provide a launcher widget.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
                 items(providers.size) { index ->
                     val provider = providers[index]
                     Card(
@@ -1025,6 +1264,9 @@ fun PageContent(
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
     onReorderApps: (AppInfo, AppInfo) -> Unit = { _, _ -> },
+    onMoveApp: (AppInfo, Int, Int, Int) -> Unit = { _, _, _, _ -> },
+    onMoveAppAdjacentPage: (AppInfo, Int) -> Unit = { _, _ -> },
+    onAddAppToFolder: (AppInfo, HomeFolder) -> Unit = { _, _ -> },
     folders: List<HomeFolder>,
     onFolderClick: (HomeFolder) -> Unit,
     widgetIds: Set<Int>,
@@ -1067,6 +1309,9 @@ fun PageContent(
                 onAppLongClick = onAppLongClick,
                 onCreateFolder = onCreateFolder,
                 onReorderApps = onReorderApps,
+                onMoveApp = onMoveApp,
+                onMoveAppAdjacentPage = onMoveAppAdjacentPage,
+                onAddAppToFolder = onAddAppToFolder,
                 folders = folders,
                 onFolderClick = onFolderClick,
                 packagesWithUnread = packagesWithUnread,

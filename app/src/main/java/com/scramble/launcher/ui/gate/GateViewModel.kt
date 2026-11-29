@@ -100,10 +100,10 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            // Count ALL gated opens (opened + aborted + bypassed) for loop detection
-            val singleAppCount = gateLogDao.getLogsForApp(packageName, 1000)
-                .count { it.timestamp > now - LOOKBACK_20_MIN }
-            val totalCount = gateLogDao.getLogsSince(now - LOOKBACK_30_MIN).size
+            // Only successful opens count toward the loop breaker.
+            val singleAppCount = gateLogDao.getOpenedCountsSince(now - LOOKBACK_20_MIN)
+                .firstOrNull { it.appPackage == packageName }?.count ?: 0
+            val totalCount = gateLogDao.getTotalOpenedSince(now - LOOKBACK_30_MIN)
 
             if (LoopBreaker.shouldTrigger(singleAppCount, totalCount)) {
                 val count = if (singleAppCount >= LoopBreaker.SINGLE_APP_THRESHOLD) singleAppCount else totalCount

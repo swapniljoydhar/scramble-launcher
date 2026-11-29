@@ -211,8 +211,7 @@ fun GateBottomSheet(
                                     },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp),
-                                    enabled = !talkBackEnabled || chip.type != "habit"
+                                        .height(48.dp)
                                 ) {
                                 Text(
                                     text = chip.label,

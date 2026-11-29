@@ -1,5 +1,6 @@
 # Android / Gradle generated files
 .gradle/
+.gradle-agent-cache/
 .kotlin/
 **/build/
 local.properties
@@ -16,7 +17,11 @@ key.properties
 .DS_Store
 Thumbs.db
 
-graphify-out/cache/
+graphify-out/
+
+# Generated packages and local test captures
+*.apk
+captures/
 
 # Local Graphify helper scripts and captured device diagnostics
 checkdrawer.png

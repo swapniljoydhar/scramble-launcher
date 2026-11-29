@@ -15,7 +15,7 @@ interface GateLogDao {
     suspend fun getLogsForApp(packageName: String, limit: Int): List<GateLogEntity>
 
     @Query("SELECT * FROM gate_logs WHERE timestamp > :since ORDER BY timestamp DESC")
-    suspend fun getLogsSince(since: Long): List<GateLogEntity>
+    fun getLogsSince(since: Long): Flow<List<GateLogEntity>>
 
     @Query("SELECT appPackage, COUNT(*) as count FROM gate_logs WHERE timestamp > :since AND outcome = 0 GROUP BY appPackage")
     suspend fun getOpenedCountsSince(since: Long): List<OpenedCountResult>

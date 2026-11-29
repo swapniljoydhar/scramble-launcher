@@ -25,10 +25,41 @@ class HomeGridOrderTest {
             currentPage = 1
         )
 
-        assertEquals(
-            listOf(HomeGridEntry.App(first, placement("first", 0, 0)), HomeGridEntry.Folder(folder), HomeGridEntry.App(last, placement("last", 0, 2))),
-            entries
+        assertEquals(HomeGridEntry.App(first, placement("first", 0, 0)), entries[0])
+        assertEquals(HomeGridEntry.Folder(folder), entries[1])
+        assertEquals(HomeGridEntry.App(last, placement("last", 0, 2)), entries[2])
+        assertEquals(HomeGridEntry.Empty(row = 0, col = 3), entries[3])
+        assertEquals(20, entries.size)
+    }
+
+    @Test
+    fun folderKeepsItsCellWhenTheSessionShuffleReusesThatSlot() {
+        val folded = placement("folded", 0, 1)
+        val collision = placement("collision", 0, 1)
+        val folder = HomeFolder("folder", "Folder", listOf("folded"), page = 1, row = 0, col = 1)
+
+        val reserved = reserveFolderCells(listOf(folded, collision), listOf(folder))
+        val collisionAfter = reserved.single { it.packageName == "collision" }
+        val entries = orderHomeGridEntries(
+            apps = listOf(app("folded"), app("collision")),
+            placements = reserved.associateBy { it.packageName },
+            folders = listOf(folder),
+            currentPage = 1
         )
+
+        assertEquals(0, collisionAfter.row)
+        assertEquals(0, collisionAfter.col)
+        assertEquals(HomeGridEntry.Folder(folder), entries[1])
+        assertEquals(HomeGridEntry.App(app("collision"), collisionAfter), entries[0])
+    }
+
+    @Test
+    fun hiddenAppsStayOutOfHomeAndUninstalledPackagesArePruned() {
+        val first = app("first")
+        val hidden = app("hidden")
+
+        assertEquals(listOf(first), visibleHomeApps(listOf(first, hidden), setOf("hidden")))
+        assertEquals(setOf("hidden"), retainInstalledHiddenPackages(setOf("hidden", "removed"), setOf("hidden", "first")))
     }
 
     private fun app(packageName: String) = AppInfo(packageName, packageName, null, null)

@@ -3,6 +3,7 @@ package com.scramble.launcher.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,8 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -48,6 +50,7 @@ import com.scramble.launcher.domain.model.HomeFolder
 import com.scramble.launcher.domain.model.Placement
 import com.scramble.launcher.domain.model.Zone
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun AppGrid(
     apps: List<AppInfo>,
@@ -59,6 +62,9 @@ fun AppGrid(
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
     onReorderApps: (AppInfo, AppInfo) -> Unit = { _, _ -> },
+    onMoveApp: (AppInfo, Int, Int, Int) -> Unit = { _, _, _, _ -> },
+    onMoveAppAdjacentPage: (AppInfo, Int) -> Unit = { _, _ -> },
+    onAddAppToFolder: (AppInfo, HomeFolder) -> Unit = { _, _ -> },
     folders: List<HomeFolder> = emptyList(),
     onFolderClick: (HomeFolder) -> Unit = {},
     packagesWithUnread: Set<String> = emptySet(),
@@ -72,26 +78,34 @@ fun AppGrid(
         placementMap[app.packageName]?.page == currentPage
     }.sortedWith(compareBy({ placementMap[it.packageName]?.row ?: Int.MAX_VALUE }, { placementMap[it.packageName]?.col ?: Int.MAX_VALUE }))
     val gridEntries = orderHomeGridEntries(pageApps, placementMap, folders, currentPage)
-    val visiblePageApps = gridEntries.filterIsInstance<HomeGridEntry.App>().map { it.info }
 
     var draggedApp by remember { mutableStateOf<AppInfo?>(null) }
     var dragOffsetX by remember { mutableStateOf(0f) }
     var dragOffsetY by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
-    var targetApp by remember { mutableStateOf<AppInfo?>(null) }
+    var targetEntry by remember { mutableStateOf<HomeGridEntry?>(null) }
     var targetEnteredAt by remember { mutableStateOf(0L) }
+    var adjacentPageDirection by remember { mutableStateOf(0) }
     val itemBounds = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
 
     fun updateDropTarget() {
         val app = draggedApp ?: return
-        val origin = itemBounds[app.packageName] ?: return
+        val placement = placementMap[app.packageName] ?: return
+        val origin = itemBounds["${placement.row}_${placement.col}"] ?: return
         val center = origin.center + androidx.compose.ui.geometry.Offset(dragOffsetX, dragOffsetY)
-        val nextTarget = pageApps.firstOrNull { other ->
-            other.packageName != app.packageName &&
-                itemBounds[other.packageName]?.contains(center) == true
+        val leftEdge = itemBounds.values.minOfOrNull { it.left }
+        val rightEdge = itemBounds.values.maxOfOrNull { it.right }
+        adjacentPageDirection = when {
+            leftEdge != null && center.x < leftEdge - 24f -> -1
+            rightEdge != null && center.x > rightEdge + 24f -> 1
+            else -> 0
         }
-        if (nextTarget?.packageName != targetApp?.packageName) {
-            targetApp = nextTarget
+        val nextTarget = gridEntries.firstOrNull { entry ->
+            (entry !is HomeGridEntry.App || entry.info.packageName != app.packageName) &&
+                itemBounds["${entry.row}_${entry.col}"]?.contains(center) == true
+        }
+        if (nextTarget != targetEntry) {
+            targetEntry = nextTarget
             targetEnteredAt = android.os.SystemClock.uptimeMillis()
         }
     }
@@ -107,15 +121,27 @@ fun AppGrid(
             when (it) {
                 is HomeGridEntry.App -> "app_${it.info.packageName}"
                 is HomeGridEntry.Folder -> "folder_${it.info.id}"
+                is HomeGridEntry.Empty -> "empty_${it.row}_${it.col}"
             }
         }) { entry ->
             when (entry) {
+                is HomeGridEntry.Empty -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height((iconSizeDp + 32).dp)
+                        .onGloballyPositioned { itemBounds["${entry.row}_${entry.col}"] = it.boundsInRoot() }
+                        .background(
+                            if (isDragging && targetEntry == entry) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
+                            RoundedCornerShape(16.dp)
+                        )
+                )
                 is HomeGridEntry.Folder -> HomeFolderTile(
                     folder = entry.info,
                     apps = apps.filter { it.packageName in entry.info.packageNames },
                     iconPack = iconPack,
                     iconPackPackage = iconPackPackage,
-                    onClick = { onFolderClick(entry.info) }
+                    onClick = { onFolderClick(entry.info) },
+                    modifier = Modifier.onGloballyPositioned { itemBounds["${entry.row}_${entry.col}"] = it.boundsInRoot() }
                 )
                 is HomeGridEntry.App -> {
             val app = entry.info
@@ -132,9 +158,13 @@ fun AppGrid(
             val iconModifier = androidx.compose.ui.Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { coords ->
-                    itemBounds[app.packageName] = coords.boundsInParent()
+                    itemBounds["${entry.row}_${entry.col}"] = coords.boundsInRoot()
                 }
             val dragModifier = iconModifier
+                .combinedClickable(
+                    onClick = { onAppClick(app) },
+                    onLongClick = { onAppLongClick(app) }
+                )
                 .pointerInput(app) {
                     var moved = false
                     detectDragGesturesAfterLongPress(
@@ -157,21 +187,25 @@ fun AppGrid(
                             if (!moved) {
                                 onAppLongClick(app)
                             } else {
-                                targetApp?.let { target ->
-                                    if (app.packageName != target.packageName) {
+                                when (val target = targetEntry) {
+                                    is HomeGridEntry.App -> if (app.packageName != target.info.packageName) {
                                         if (android.os.SystemClock.uptimeMillis() - targetEnteredAt >= 550L) {
-                                            onCreateFolder(app, target)
+                                            onCreateFolder(app, target.info)
                                         } else {
-                                            onReorderApps(app, target)
+                                            onReorderApps(app, target.info)
                                         }
                                     }
+                                    is HomeGridEntry.Folder -> onAddAppToFolder(app, target.info)
+                                    is HomeGridEntry.Empty -> onMoveApp(app, currentPage, target.row, target.col)
+                                    null -> if (adjacentPageDirection != 0) onMoveAppAdjacentPage(app, adjacentPageDirection)
                                 }
                             }
                             isDragging = false
                             draggedApp = null
                             dragOffsetX = 0f
                             dragOffsetY = 0f
-                            targetApp = null
+                            targetEntry = null
+                            adjacentPageDirection = 0
                             targetEnteredAt = 0L
                         },
                         onDragCancel = {
@@ -179,16 +213,16 @@ fun AppGrid(
                             draggedApp = null
                             dragOffsetX = 0f
                             dragOffsetY = 0f
-                            targetApp = null
+                            targetEntry = null
+                            adjacentPageDirection = 0
                             targetEnteredAt = 0L
                         }
                     )
                 }
-                .clickable(onClick = { onAppClick(app) })
 
             Box(modifier = dragModifier) {
                 // Drop target indicator
-                if (isDragging && draggedApp != app && targetApp == app) {
+                if (isDragging && draggedApp != app && targetEntry == entry) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -221,6 +255,7 @@ fun AppGrid(
                     label = app.label,
                     showLabel = true,
                     grayscale = grayscale,
+                    labelColor = Color.White,
                     iconPack = iconPack,
                     iconPackPackage = iconPackPackage,
                     hasNotificationDot = packagesWithUnread.contains(app.packageName),
@@ -233,7 +268,7 @@ fun AppGrid(
                                 scaleX = 1.1f
                                 scaleY = 1.1f
                                 alpha = 0.8f
-                            } else if (targetApp == app) {
+                            } else if (targetEntry == entry) {
                                 scaleX = 1.05f
                                 scaleY = 1.05f
                             }
@@ -252,10 +287,11 @@ private fun HomeFolderTile(
     apps: List<AppInfo>,
     iconPack: String,
     iconPackPackage: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(

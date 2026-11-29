@@ -130,6 +130,21 @@ class GeometryEngineTest {
     }
 
     @Test
+    fun testFourAndFiveAnchorsHaveDistinctHotZoneCells() {
+        val zones = GeometryEngine.computeZones(
+            GeometryEngine.ScreenMetrics(1080, 2400, 3f, GeometryEngine.Handedness.RIGHT)
+        )
+
+        listOf(4, 5).forEach { count ->
+            val anchors = List(count) { "anchor$it" }
+            val placements = GeometryEngine.generatePlacements(anchors, anchors, zones, 7L)
+
+            assertEquals(count, placements.map { it.row to it.col }.distinct().size)
+            assertTrue(placements.all { it.page == 0 && it.zone == Zone.HOT })
+        }
+    }
+
+    @Test
     fun testEveryFrictionAppGetsAHomePageSlot() {
         val apps = List(74) { "app$it" }
         val anchors = listOf("app0", "app1", "app2")

@@ -6,5 +6,6 @@ data class HomeFolder(
     val packageNames: List<String>,
     val page: Int,
     val row: Int,
-    val col: Int
+    val col: Int,
+    val grayscaleEnabled: Boolean? = null
 )

@@ -20,6 +20,9 @@ interface NotificationMetadataDao {
     @Query("SELECT * FROM notification_metadata WHERE count > 0")
     fun getPackagesWithUnreadNotifications(): Flow<List<NotificationMetadataEntity>>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM notification_metadata WHERE count > 0)")
+    suspend fun hasUnreadNotifications(): Boolean
+
     @Query("DELETE FROM notification_metadata WHERE packageName = :packageName")
     suspend fun deleteMetadata(packageName: String)
 

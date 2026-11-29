@@ -68,6 +68,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.collect
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scramble.launcher.ScrambleApplication
@@ -78,8 +79,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ArrowBack
-import com.scramble.launcher.data.database.GateLogDao
-import com.scramble.launcher.data.database.GateLogEntity
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,7 +88,6 @@ fun SettingsScreen(
     onDismiss: () -> Unit = {}
 ) {
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
-    LaunchedEffect(viewModel) { viewModel.refreshStats() }
     val appContext = LocalContext.current
     var hasDigestPermission by remember {
         mutableStateOf(
@@ -141,6 +139,15 @@ fun SettingsScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Tune your home screen", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "Keep essentials close. Put a pause in front of the apps that pull you back.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 // App Friction Dials
                 SettingsSection(title = "App Friction") {
                     Text(
@@ -181,7 +188,7 @@ fun SettingsScreen(
                     }
                 }
 
-                SettingsSection(title = "Home dock · M1") {
+                SettingsSection(title = "Home dock") {
                     Text(
                         "Keep up to five apps beside the always available app drawer button.",
                         style = MaterialTheme.typography.bodySmall,
@@ -266,8 +273,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // Quiet Mode (M2)
-                SettingsSection(title = "Quiet (Notification Digests)") {
+                SettingsSection(title = "Notification digests") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -318,12 +324,7 @@ fun SettingsScreen(
                 }
 
                 // Icon Pack
-                SettingsSection(title = "App icons · M3 preview") {
-                    Text(
-                        "Icon packs and icon normalization are in progress for M3. MI Themes continues to control system apps, fonts, lock screen and system UI; Scramble controls its own home and drawer icons.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                SettingsSection(title = "App icons") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -393,40 +394,51 @@ fun SettingsScreen(
                 }
 
                 // Stats
-                SettingsSection(title = "Stats") {
+                SettingsSection(title = "Your progress") {
+                    val pauses = state.stats.totalAborts.toInt()
+                    val markers = listOf(1, 3, 5, 10, 20, 50, 100)
+                    val nextMarker = markers.firstOrNull { it > pauses } ?: ((pauses / 100) + 1) * 100
+                    val previousMarker = markers.lastOrNull { it <= pauses } ?: 0
+                    val markerProgress = ((pauses - previousMarker).toFloat() /
+                        (nextMarker - previousMarker).coerceAtLeast(1)).coerceIn(0f, 1f)
+                    val pauseBadge = when {
+                        pauses >= 100 -> "100 pauses"
+                        pauses >= 50 -> "50 pauses"
+                        pauses >= 20 -> "20 pauses"
+                        pauses >= 10 -> "10 pauses"
+                        pauses >= 5 -> "5 pauses"
+                        pauses >= 3 -> "3 pauses"
+                        pauses >= 1 -> "First pause"
+                        else -> "First pause is waiting"
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("Abort Rate")
-                            Text("${state.stats.abortRate}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("$pauses", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+                            Text("times you paused instead of opening", style = MaterialTheme.typography.bodyMedium)
                         }
-                        Column {
-                            Text("Bypass Rate")
-                            Text("${state.stats.bypassRate}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("This week's badge", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(pauseBadge, style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(top = 8.dp))
-                    Row(
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { markerProgress },
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text("Continued to app · 7 days")
-                            Text("${state.stats.gatedOpensLast7Days}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Column {
-                            Text("Paused instead · 7 days")
-                            Text("${state.stats.totalAborts}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(top = 8.dp))
-                    Button(onClick = { showStatsDetail = true }) {
-                        Text("View Details")
-                    }
+                        color = MaterialTheme.colorScheme.secondary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
+                    Text(
+                        "Last 7 days: ${state.stats.gatedOpensLast7Days} opened after pausing · ${state.stats.totalBypasses} bypassed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text("Next badge: $nextMarker pauses", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { showStatsDetail = true }) { Text("See this week") }
                 }
             }
         }
@@ -745,17 +757,18 @@ fun StatsDetailDialog(
 ) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Statistics Details") },
+        title = { Text("This week's activity") },
         text = {
             Column(
                 modifier = Modifier.padding(16.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                StatRow("Abort Rate", "${stats.abortRate}%")
-                StatRow("Bypass Rate", "${stats.bypassRate}%")
-                StatRow("Continued to app · 7 days", stats.gatedOpensLast7Days.toString())
-                StatRow("Paused instead · 7 days", stats.totalAborts.toString())
-                StatRow("Bypassed · 7 days", stats.totalBypasses.toString())
+                Text("Counts from the last 7 days", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                StatRow("Paused instead of opening", stats.totalAborts.toString())
+                StatRow("Opened after the pause", stats.gatedOpensLast7Days.toString())
+                StatRow("Skipped the pause", stats.totalBypasses.toString())
+                StatRow("Pause choices", "${stats.abortRate.toInt()}%")
+                StatRow("Skip choices", "${stats.bypassRate.toInt()}%")
             }
         },
         confirmButton = {
@@ -780,28 +793,20 @@ fun SettingsSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 8.dp)
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 10.dp)
         )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = androidx.compose.material3.CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                content()
-            }
+            content()
         }
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -954,6 +959,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     init {
         loadData()
         viewModelScope.launch { appRepository.refreshApps() }
+        observeStats()
     }
 
     private fun loadData() {
@@ -971,30 +977,28 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { prefs.iconSizeDp.collect { s -> _uiState.value = _uiState.value.copy(iconSizeDp = s) } }
     }
 
-    fun refreshStats() {
+    private fun observeStats() {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             val weekStart = now - TimeUnit.DAYS.toMillis(7)
-            
-            // Get stats from GateLogDao
-            val weekLogs = gateLogDao.getLogsSince(weekStart)
-            
-            val totalGatedOpens = weekLogs.count { it.outcome == 0 }
-            val totalAborts = weekLogs.count { it.outcome == 1 }
-            val totalBypasses = weekLogs.count { it.outcome == 2 }
-            val totalInteractions = totalGatedOpens + totalAborts + totalBypasses
-            
-            val abortRate = if (totalInteractions > 0) (totalAborts.toFloat() / totalInteractions * 100) else 0f
-            val bypassRate = if (totalInteractions > 0) (totalBypasses.toFloat() / totalInteractions * 100) else 0f
-            _uiState.value = _uiState.value.copy(
-                stats = Stats(
-                    abortRate = abortRate,
-                    bypassRate = bypassRate,
-                    gatedOpensLast7Days = totalGatedOpens,
-                    totalAborts = totalAborts.toLong(),
-                    totalBypasses = totalBypasses.toLong()
+            gateLogDao.getLogsSince(weekStart).collect { weekLogs ->
+                val totalGatedOpens = weekLogs.count { it.outcome == 0 }
+                val totalAborts = weekLogs.count { it.outcome == 1 }
+                val totalBypasses = weekLogs.count { it.outcome == 2 }
+                val totalInteractions = totalGatedOpens + totalAborts + totalBypasses
+
+                val abortRate = if (totalInteractions > 0) totalAborts.toFloat() / totalInteractions * 100 else 0f
+                val bypassRate = if (totalInteractions > 0) totalBypasses.toFloat() / totalInteractions * 100 else 0f
+                _uiState.value = _uiState.value.copy(
+                    stats = Stats(
+                        abortRate = abortRate,
+                        bypassRate = bypassRate,
+                        gatedOpensLast7Days = totalGatedOpens,
+                        totalAborts = totalAborts.toLong(),
+                        totalBypasses = totalBypasses.toLong()
+                    )
                 )
-            )
+            }
         }
     }
 
