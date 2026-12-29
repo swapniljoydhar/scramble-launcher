@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.components.GlyphEyeOff
 import com.scramble.launcher.ui.components.GlyphWidgets
+import com.scramble.launcher.ui.components.rememberAppIcon
 import com.scramble.launcher.ui.components.ScrambleSheet
 import com.scramble.launcher.ui.components.SheetRow
 import com.scramble.launcher.ui.theme.ScrambleShapes

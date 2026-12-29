@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.components.GlyphDrawer
+import com.scramble.launcher.ui.components.rememberAppIcon
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleShapes
 import com.scramble.launcher.ui.theme.SquircleShape

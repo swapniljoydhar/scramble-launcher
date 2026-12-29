@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.data.prefs.PreferencesRepository
 import com.scramble.launcher.domain.geometry.GeometryEngine.Handedness
-import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.domain.model.DefaultDockApps
@@ -21,7 +20,6 @@ data class OnboardingUiState(
     val handedness: Handedness = Handedness.RIGHT,
     val selectedAnchors: List<Anchor> = emptyList(),
     val availableApps: List<AppInfo> = emptyList(),
-    val drawerGesture: DrawerGesture = DrawerGesture.SWIPE_UP,
     val preset: String = ""
 )
 
@@ -88,10 +86,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.value = _uiState.value.copy(selectedAnchors = current)
     }
 
-    fun setDrawerGesture(gesture: DrawerGesture) {
-        _uiState.value = _uiState.value.copy(drawerGesture = gesture)
-    }
-
     fun setPreset(preset: String) {
         _uiState.value = _uiState.value.copy(preset = preset)
     }
@@ -100,7 +94,6 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             prefs.setHandedness(_uiState.value.handedness)
             prefs.setAnchors(_uiState.value.selectedAnchors)
-            prefs.setDrawerGesture(_uiState.value.drawerGesture)
             val installedApps = appRepository?.personalApps?.first() ?: emptyList()
             prefs.initializeDockAppsIfMissing(DefaultDockApps.select(installedApps))
 

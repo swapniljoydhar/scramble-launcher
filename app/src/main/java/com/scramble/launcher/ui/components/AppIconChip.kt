@@ -16,7 +16,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.domain.model.AppInfo
-import com.scramble.launcher.ui.home.rememberAppIcon
 import com.scramble.launcher.ui.theme.ScrambleShapes
 
 /**

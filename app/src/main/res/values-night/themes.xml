@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night variant: light system-bar icons on the dark palette. The derived styles
+         (NoActionBar, Transparent, Dialog) inherit these values. -->
+    <style name="Theme.Scramble" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/terracotta</item>
+        <item name="colorPrimaryDark">@color/terracotta_deep</item>
+        <item name="colorAccent">@color/terracotta</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

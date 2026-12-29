@@ -31,6 +31,7 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
     data class GateState(
         val status: GateStatus = GateStatus.Idle,
         val packageName: String? = null,
+        val appLabel: String = "",
         val timerRemainingMs: Long = 0,
         val timerType: String = "2s",
         val reasonInput: String = "",
@@ -42,7 +43,7 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
         val abortLogged: Boolean = false,
         val bypassLogged: Boolean = false,
         val chips: List<Chip> = listOf(
-            Chip("message", "Message"),
+            Chip("message", "Message someone"),
             Chip("kill_time", "Kill time"),
             Chip("habit", "Habit")
         ),
@@ -57,6 +58,9 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
         (getApplication() as ScrambleApplication).getDatabase()
     }
 
+    private val appRepository: com.scramble.launcher.domain.repo.AppRepository by lazy {
+        (getApplication() as ScrambleApplication).getAppRepository()
+    }
     private val gateLogDao: GateLogDao by lazy { db.gateLogDao() }
     private val lastReasonDao: LastReasonDao by lazy { db.lastReasonDao() }
     private val cooldownDao: CooldownDao by lazy { db.cooldownDao() }
@@ -84,6 +88,8 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
     fun openGate(packageName: String) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
+            // The gate speaks the app's name, never its package identifier.
+            val appLabel = appRepository.getApp(packageName)?.label ?: packageName
 
             // Clean expired cooldowns
             cooldownDao.cleanExpired(now)
@@ -94,7 +100,8 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
                     status = GateStatus.Cooldown,
                     isCooldown = true,
                     cooldownRemaining = (cooldownUntil - now) / 1000,
-                    packageName = packageName
+                    packageName = packageName,
+                    appLabel = appLabel
                 )
                 return@launch
             }
@@ -109,7 +116,9 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
                 _state.value = _state.value.copy(
                     status = GateStatus.LoopDetected,
                     loopTriggered = true,
-                    lastReason = "Opened $count times recently. Put phone down?"
+                    lastReason = "Opened $count times recently. Put phone down?",
+                    packageName = packageName,
+                    appLabel = appLabel
                 )
                 return@launch
             }
@@ -128,6 +137,7 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
             _state.value = _state.value.copy(
                 status = GateStatus.Active,
                 packageName = packageName,
+                appLabel = appLabel,
                 timerRemainingMs = GATE_TIMER_2S_MS,
                 timerType = "2s",
                 reasonInput = "",

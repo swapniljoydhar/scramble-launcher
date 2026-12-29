@@ -55,6 +55,7 @@ import com.scramble.launcher.domain.model.HomeFolder
 import com.scramble.launcher.domain.model.Placement
 import com.scramble.launcher.domain.model.Zone
 import com.scramble.launcher.ui.components.ScrambleTile
+import com.scramble.launcher.ui.components.rememberAppIcon
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleMotion
 import com.scramble.launcher.ui.theme.ScrambleShapes

@@ -1,36 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Scramble</string>
+
+    <!-- Onboarding -->
     <string name="onboarding_welcome">Welcome to Scramble</string>
+    <string name="onboarding_intro_body">Scramble puts a deliberate pause between you and impulsive app opening. This takes about a minute.</string>
     <string name="onboarding_handedness_title">Which hand do you hold your phone with?</string>
     <string name="onboarding_anchors_title">Pick your anchors</string>
     <string name="onboarding_anchors_subtitle">These stay pinned and never move</string>
+    <string name="onboarding_anchors_suggested">Suggested for you</string>
     <string name="onboarding_gesture_title">How do you open the app drawer?</string>
+    <string name="onboarding_gesture_body">Swipe up anywhere near the bottom edge, or tap the dock\'s drawer button.</string>
+    <string name="onboarding_gesture_note">You can add an edge-swipe shortcut later in Settings.</string>
     <string name="onboarding_preset_title">Choose your friction level</string>
+    <string name="onboarding_preset_body">Presets dial friction for the apps that pull you back most. You can change every app later in Settings.</string>
+    <string name="onboarding_home_role_note">Finishing asks Android to make Scramble your home screen. You can change that anytime.</string>
+    <string name="onboarding_safemode_note">If Scramble crashes repeatedly, it opens a recovery screen where you can revert to your previous launcher.</string>
     <string name="preset_nudge">Nudge (default)</string>
     <string name="preset_gym">Gym</string>
     <string name="preset_focus">Focus</string>
+
+    <!-- Gate -->
     <string name="gate_question">You reached for %s. What for?</string>
-    <string name="gate_chip_message">Message someone</string>
-    <string name="gate_chip_kill_time">Kill time</string>
-    <string name="gate_chip_habit">Habit</string>
-    <string name="gate_open_anyway">Open Anyway</string>
+    <string name="gate_open_anyway">Open anyway</string>
     <string name="gate_last_time">Last time: %s</string>
     <string name="gate_put_phone_down">Put phone down</string>
-    <string name="settings_title">Settings</string>
-    <string name="settings_dials">App Friction</string>
-    <string name="settings_anchors">Anchors</string>
-    <string name="settings_gesture">Drawer Gesture</string>
-    <string name="settings_session">Session Mode</string>
-    <string name="settings_grayscale">Grayscale Friction Apps</string>
-    <string name="settings_quiet">Quiet (Notification Digests)</string>
-    <string name="settings_icon_pack">Icon Pack</string>
-    <string name="settings_stats">Stats</string>
-    <string name="dial_anchor">Anchor</string>
-    <string name="dial_move">Move</string>
-    <string name="dial_ask">Ask</string>
-    <string name="dial_maze">Maze</string>
+
+    <!-- Safe mode -->
     <string name="safe_mode_title">Scramble stopped working</string>
     <string name="safe_mode_message">Scramble has crashed multiple times. Would you like to revert to your previous launcher?</string>
-    <string name="safe_mode_revert">Revert Launcher</string>
-    <string name="safe_mode_try_again">Try Again</string>
+    <string name="safe_mode_revert">Revert launcher</string>
+    <string name="safe_mode_try_again">Try again</string>
 </resources>
