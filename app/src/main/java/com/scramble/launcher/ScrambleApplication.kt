@@ -15,7 +15,6 @@ import kotlinx.coroutines.launch
 
 class ScrambleApplication : Application() {
 
-    private val uiScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private lateinit var database: ScrambleDatabase
@@ -40,7 +39,16 @@ class ScrambleApplication : Application() {
         // Populate the apps table so home/drawer/onboarding have data.
         ioScope.launch { appRepository.refreshApps() }
 
-        // Register lifecycle observer for app repository
+        // Retention: nothing reads gate logs older than 90 days or session seeds older than
+        // 7 days; pruning here keeps both tables bounded without changing behavior.
+        ioScope.launch {
+            val now = System.currentTimeMillis()
+            database.gateLogDao().deleteOldLogs(now - GATE_LOG_RETENTION_MS)
+            database.sessionSeedDao().deleteOldSeeds(now - SESSION_SEED_RETENTION_MS)
+        }
+
+        // Register lifecycle observer so LauncherApps callbacks track activity starts.
+        // ActivityLifecycleCallbacks is a plain Java interface: every method must be implemented.
         registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}
             override fun onActivityStarted(activity: android.app.Activity) {
@@ -54,6 +62,11 @@ class ScrambleApplication : Application() {
             override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
             override fun onActivityDestroyed(activity: android.app.Activity) {}
         })
+    }
+
+    private companion object {
+        const val GATE_LOG_RETENTION_MS = 90L * 24 * 60 * 60 * 1000
+        const val SESSION_SEED_RETENTION_MS = 7L * 24 * 60 * 60 * 1000
     }
 
     private fun installCrashHandler() {
@@ -77,7 +90,6 @@ class ScrambleApplication : Application() {
     fun getAppRepository(): AppRepository = appRepository
     fun getGeometryEngine(): GeometryEngine = geometryEngine
     fun getSessionManager(): SessionManager = sessionManager
-    fun getUiScope(): CoroutineScope = uiScope
     fun getIoScope(): CoroutineScope = ioScope
 
     fun getCrashTimestamps(): List<Long> {

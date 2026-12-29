@@ -8,7 +8,6 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.data.database.NotificationMetadataDao
-import com.scramble.launcher.data.database.NotificationMetadataEntity
 import com.scramble.launcher.data.prefs.PreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,8 +16,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 class NotificationListener : NotificationListenerService() {
 
@@ -26,8 +23,6 @@ class NotificationListener : NotificationListenerService() {
     private lateinit var prefs: PreferencesRepository
     private val serviceJob = SupervisorJob()
     private val ioScope = CoroutineScope(Dispatchers.IO + serviceJob)
-    private val heldPackages = mutableSetOf<String>()
-    private val heldPackagesMutex = Mutex()
     private var disconnectFlushJob: Job? = null
 
     override fun onCreate() {
@@ -49,28 +44,9 @@ class NotificationListener : NotificationListenerService() {
             val isPersonalProfile = sbn.user == Process.myUserHandle()
             if (!shouldHoldNotification(notification, quietEnabled, isOptedIn, isPersonalProfile)) return@launch
 
-            heldPackagesMutex.withLock {
-                val existing = metadataDao.getMetadata(packageName)
-                val now = System.currentTimeMillis()
-                val updated = if (existing != null) {
-                    existing.copy(
-                        count = existing.count + 1,
-                        firstTimestamp = if (existing.firstTimestamp == 0L) now else existing.firstTimestamp,
-                        lastTimestamp = now
-                    )
-                } else {
-                    NotificationMetadataEntity(
-                        packageName = packageName,
-                        count = 1,
-                        firstTimestamp = now,
-                        lastTimestamp = now
-                    )
-                }
-                metadataDao.upsert(updated)
-                heldPackages.add(packageName)
-            }
-            // Persist first: if Android kills the listener between these calls,
-            // the notification still has a durable digest entry.
+            // One atomic SQL upsert per held notification. Persist before cancelling so a
+            // listener kill in between still leaves a durable digest entry.
+            metadataDao.incrementMetadata(packageName, System.currentTimeMillis())
             cancelNotification(sbn.key)
         }
     }
@@ -110,17 +86,9 @@ class NotificationListener : NotificationListenerService() {
         )
 
     private suspend fun flushHeldNotifications() {
-        heldPackagesMutex.withLock { heldPackages.clear() }
         if (metadataDao.hasUnreadNotifications()) {
             val quietStillEnabled = prefs.quietEnabled.first()
             DigestWorker.scheduleImmediateDigest(this, deliverWhenQuietDisabled = !quietStillEnabled)
-        }
-    }
-
-    fun clearPackageMetadata(packageName: String) {
-        ioScope.launch {
-            metadataDao.clearMetadata(packageName)
-            heldPackagesMutex.withLock { heldPackages.remove(packageName) }
         }
     }
 

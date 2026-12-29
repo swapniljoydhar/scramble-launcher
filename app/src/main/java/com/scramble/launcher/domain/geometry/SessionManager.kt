@@ -54,10 +54,11 @@ class SessionManager(
         if (modeJob?.isActive == true) return
         modeJob = ioScope.launch {
             val restored = restoreLastSession()
-            if (restored != null) {
+            // let-binding keeps the posted value provably non-null (lint: NullSafeMutableLiveData)
+            restored?.let { seed ->
                 currentSessionId.set("last")
-                currentSeed.set(restored)
-                _sessionSeed.postValue(restored)
+                currentSeed.set(seed)
+                _sessionSeed.postValue(seed)
             }
             synchronized(initializationLock) { initialized = true }
             prefs.sessionMode.distinctUntilChanged().collectLatest { mode ->

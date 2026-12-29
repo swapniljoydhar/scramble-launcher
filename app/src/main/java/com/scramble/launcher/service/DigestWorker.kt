@@ -17,6 +17,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.scramble.launcher.R
 import com.scramble.launcher.ScrambleApplication
+import com.scramble.launcher.data.database.AppDao
 import com.scramble.launcher.data.database.NotificationMetadataDao
 import com.scramble.launcher.data.database.NotificationMetadataEntity
 import com.scramble.launcher.data.database.ScrambleDatabase
@@ -39,9 +40,10 @@ class DigestWorker(
         private const val SUMMARY_ID = 1001
         private val DAILY_WINDOWS = arrayOf(9 * 60, 14 * 60, 20 * 60) // 9am, 2pm, 8pm in minutes
 
-        fun scheduleDigestWorkers(context: Context) {
-            val workManager = WorkManager.getInstance(context)
+        fun scheduleDigestWorkers(context: Context) = enqueueDailyWindows(context)
 
+        private fun enqueueDailyWindows(context: Context) {
+            val workManager = WorkManager.getInstance(context)
             DAILY_WINDOWS.forEachIndexed { index, windowMinutes ->
                 val delayMinutes = calculateDelayToNextWindow(windowMinutes)
                 workManager.enqueueUniqueWork(
@@ -85,6 +87,7 @@ class DigestWorker(
 
     private lateinit var db: ScrambleDatabase
     private lateinit var metadataDao: NotificationMetadataDao
+    private lateinit var appDao: AppDao
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val app = applicationContext as? ScrambleApplication
@@ -92,13 +95,15 @@ class DigestWorker(
 
         db = app.getDatabase()
         metadataDao = db.notificationMetadataDao()
+        appDao = db.appDao()
 
         val deliverWhenQuietDisabled = inputData.getBoolean("deliver_when_quiet_disabled", false)
         if (!app.getPreferencesRepository().quietEnabled.first() && !deliverWhenQuietDisabled) {
             return@withContext Result.success()
         }
 
-        val metadataList = metadataDao.getAllMetadata().first().filter { it.count > 0 }
+        // The "count > 0" filter runs in SQL instead of fetching every row and filtering in memory.
+        val metadataList = metadataDao.getPackagesWithUnreadNotifications().first()
         if (metadataList.isEmpty()) {
             return@withContext if (deliverWhenQuietDisabled) Result.success() else scheduleAllDailyWindows()
         }
@@ -122,7 +127,12 @@ class DigestWorker(
 
         val orderedMetadata = metadataList.sortedByDescending { it.count }
         val targetPackage = orderedMetadata.first().packageName
-        val appNames = orderedMetadata.associate { it.packageName to appLabel(it.packageName) }
+        // One batched label query; PackageManager only for packages missing from the apps table.
+        val storedLabels = appDao.getLabelsForPackages(orderedMetadata.map { it.packageName })
+            .associate { it.packageName to it.label }
+        val appNames = orderedMetadata.associate {
+            it.packageName to (storedLabels[it.packageName] ?: appLabel(it.packageName))
+        }
         val activeTags = orderedMetadata.mapTo(mutableSetOf()) { notificationTag(it.packageName) }
         notificationManager.activeNotifications
             .filter { DigestNotificationPolicy.isStale(
@@ -162,8 +172,8 @@ class DigestWorker(
             .build()
         notificationManager.notify(DIGEST_GROUP, SUMMARY_ID, summary)
 
-        // Clear only after Android accepted the summary and its per-app entries.
-        metadataList.forEach { metadataDao.clearMetadata(it.packageName) }
+        // Clear only after Android accepted the summary and its per-app entries — one batched DELETE.
+        metadataDao.clearMetadataForPackages(metadataList.map { it.packageName })
 
         return scheduleAllDailyWindows()
     }
@@ -198,30 +208,8 @@ class DigestWorker(
     private suspend fun scheduleAllDailyWindows(): Result {
         val app = applicationContext as? ScrambleApplication ?: return Result.failure()
         if (!app.getPreferencesRepository().quietEnabled.first()) return Result.success()
-        val workManager = WorkManager.getInstance(applicationContext)
-        
-        DAILY_WINDOWS.forEachIndexed { index, windowMinutes ->
-            val delayMinutes = calculateDelayToNextWindow(windowMinutes)
-            workManager.enqueueUniqueWork(
-                "$WORK_NAME$index",
-                androidx.work.ExistingWorkPolicy.REPLACE,
-                androidx.work.OneTimeWorkRequestBuilder<DigestWorker>()
-                    .setInitialDelay(delayMinutes.toLong(), TimeUnit.MINUTES)
-                    .build()
-            )
-        }
-
+        enqueueDailyWindows(applicationContext)
         return Result.success()
-    }
-
-    private fun calculateDelayToNextWindow(windowMinutes: Int): Long {
-        val now = java.util.Calendar.getInstance()
-        val currentMinutes = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
-        var delay = windowMinutes - currentMinutes
-        if (delay <= 0) {
-            delay += 24 * 60
-        }
-        return delay.toLong()
     }
 
     private fun createNotificationChannel(notificationManager: NotificationManager) {

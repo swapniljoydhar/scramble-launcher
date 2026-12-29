@@ -1,9 +1,10 @@
 package com.scramble.launcher.data.database
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "placements")
+@Entity(tableName = "placements", indices = [Index(value = ["sessionSeed"], name = "index_placements_sessionSeed")])
 data class PlacementEntity(
     @PrimaryKey val packageName: String,
     val page: Int = 0,

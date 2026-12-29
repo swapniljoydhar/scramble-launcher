@@ -170,16 +170,6 @@ object GeometryEngine {
         return cells
     }
 
-    private fun generateGridCells(rect: Rect, cols: Int, rows: Int, random: Random): List<GridCell> {
-        val cells = mutableListOf<GridCell>()
-        for (row in 0 until rows) {
-            for (col in 0 until cols) {
-                cells.add(GridCell(row, col))
-            }
-        }
-        return cells.shuffled(random)
-    }
-
     fun getZoneForPosition(x: Int, y: Int, zones: ZoneRects): Zone {
         return when {
             zones.hot.contains(x, y) -> Zone.HOT

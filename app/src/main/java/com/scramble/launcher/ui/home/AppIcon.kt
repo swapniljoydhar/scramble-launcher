@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.content.Context
 import android.content.ComponentName
-import android.util.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Image
@@ -45,20 +44,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.scramble.launcher.data.icons.AppIconCache
 import com.scramble.launcher.data.icons.IconPackManager
 import com.scramble.launcher.data.icons.LauncherActivityCatalog
 import com.scramble.launcher.domain.model.AppInfo
-
-private object AppIconCache {
-    private val bitmaps = object : LruCache<String, Bitmap>(8 * 1024) {
-        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
-    }
-
-    fun getOrLoad(key: String, load: () -> Bitmap?): Bitmap? =
-        bitmaps.get(key) ?: load()?.also { bitmap ->
-            if (!bitmap.isRecycled) bitmaps.put(key, bitmap)
-        }
-}
 
 @Composable
 fun AppIcon(

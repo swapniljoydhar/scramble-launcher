@@ -13,9 +13,6 @@ interface CooldownDao {
     @Query("SELECT * FROM cooldowns WHERE packageName = :packageName")
     suspend fun getCooldown(packageName: String): CooldownEntity?
 
-    @Query("DELETE FROM cooldowns WHERE packageName = :packageName")
-    suspend fun deleteCooldown(packageName: String)
-
     @Query("DELETE FROM cooldowns WHERE cooldownUntilMs < :now")
     suspend fun cleanExpired(now: Long)
 }

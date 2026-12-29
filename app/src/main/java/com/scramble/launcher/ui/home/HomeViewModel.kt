@@ -52,9 +52,4 @@ class HomeViewModel(
     val grayscaleEnabled = prefs.grayscaleEnabled.distinctUntilChanged()
 
     val packagesWithUnreadNotifications = appRepository.packagesWithUnreadNotifications.distinctUntilChanged()
-
-    // SessionManager is the single source for the visible layout and saved placements.
-    fun reshuffle() {
-        sessionManager.startNewSession()
-    }
 }

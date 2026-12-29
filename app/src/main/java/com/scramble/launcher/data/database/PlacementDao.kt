@@ -14,12 +14,9 @@ interface PlacementDao {
     @Query("SELECT * FROM placements WHERE sessionSeed = :sessionSeed")
     fun getPlacementsForSession(sessionSeed: Long): Flow<List<PlacementEntity>>
 
-    @Query("SELECT * FROM placements WHERE packageName = :packageName")
-    suspend fun getPlacement(packageName: String): PlacementEntity?
+    @Query("SELECT * FROM placements WHERE packageName IN (:packageNames)")
+    suspend fun getPlacementsForPackages(packageNames: List<String>): List<PlacementEntity>
 
     @Query("DELETE FROM placements WHERE sessionSeed != :currentSeed")
     suspend fun clearOldSessions(currentSeed: Long)
-
-    @Query("DELETE FROM placements")
-    suspend fun clearAll()
 }

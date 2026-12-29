@@ -68,7 +68,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.MONKEY" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.CREATE_SHORTCUT" />
@@ -112,9 +111,6 @@
             </intent-filter>
         </receiver>
 
-        <meta-data
-            android:name="android.app.lib_name"
-            android:value="" />
     </application>
 
 </manifest>

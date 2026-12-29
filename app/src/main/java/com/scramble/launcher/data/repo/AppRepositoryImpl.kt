@@ -4,19 +4,15 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import android.os.UserHandle
 import android.os.UserManager
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleObserver
-import androidx.lifecycle.OnLifecycleEvent
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.scramble.launcher.data.database.AppDao
 import com.scramble.launcher.data.database.AppEntity
-import com.scramble.launcher.data.database.CooldownDao
-import com.scramble.launcher.data.database.GateLogDao
-import com.scramble.launcher.data.database.LastReasonDao
-import com.scramble.launcher.data.database.NotificationMetadataDao
 import com.scramble.launcher.data.database.PlacementDao
+import com.scramble.launcher.data.database.PlacementEntity
 import com.scramble.launcher.data.database.ScrambleDatabase
+import com.scramble.launcher.data.icons.AppIconCache
 import com.scramble.launcher.data.icons.LauncherActivityCatalog
-import com.scramble.launcher.data.database.SessionSeedDao
 import com.scramble.launcher.data.prefs.PreferencesRepository
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppDial
@@ -35,13 +31,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.Executors
 
 class AppRepositoryImpl(
     private val context: Context,
     private val db: ScrambleDatabase,
     private val prefs: PreferencesRepository
-) : AppRepository, LifecycleObserver {
+) : AppRepository, DefaultLifecycleObserver {
 
     private val appDao = db.appDao()
     private val placementDao = db.placementDao()
@@ -87,6 +82,9 @@ class AppRepositoryImpl(
 
     override suspend fun refreshApps() = refreshMutex.withLock {
         LauncherActivityCatalog.invalidateAll()
+        // App updates can swap icons: the generation bump drops cached bitmaps and discards
+        // any in-flight load so nothing stale gets cached after a refresh.
+        AppIconCache.clear()
         val profiles = userManager.userProfiles
         val currentUser = android.os.Process.myUserHandle()
 
@@ -143,23 +141,21 @@ class AppRepositoryImpl(
         return entity.toAppInfo(dial)
     }
 
-    override suspend fun getPlacement(packageName: String): Placement? {
-        val entity = placementDao.getPlacement(packageName)
-        return entity?.let {
-            Placement(
-                packageName = it.packageName,
-                page = it.page,
-                row = it.row,
-                col = it.col,
-                zone = Zone.values()[it.zone],
-                sessionSeed = it.sessionSeed
+    override suspend fun getPlacementsForPackages(packageNames: List<String>): Map<String, Placement> =
+        placementDao.getPlacementsForPackages(packageNames).associate { entity ->
+            entity.packageName to Placement(
+                packageName = entity.packageName,
+                page = entity.page,
+                row = entity.row,
+                col = entity.col,
+                zone = Zone.values()[entity.zone],
+                sessionSeed = entity.sessionSeed
             )
         }
-    }
 
     override suspend fun savePlacements(placements: List<Placement>, sessionSeed: Long) {
         val entities = placements.map { p ->
-            com.scramble.launcher.data.database.PlacementEntity(
+            PlacementEntity(
                 packageName = p.packageName,
                 page = p.page,
                 row = p.row,
@@ -169,10 +165,6 @@ class AppRepositoryImpl(
             )
         }
         placementDao.insertAll(entities)
-    }
-
-    override suspend fun clearOldPlacements(currentSeed: Long) {
-        placementDao.clearOldSessions(currentSeed)
     }
 
     override fun placementsForSeed(seed: Long): Flow<List<Placement>> =
@@ -190,30 +182,15 @@ class AppRepositoryImpl(
                 }
             }
 
-    override fun getAppsByDial(dial: AppDial): Flow<List<AppInfo>> = combine(
-        appDao.getAllApps(),
-        prefs.dials
-    ) { apps, dials ->
-        apps.filter { (dials[it.packageName] ?: AppDial.MOVE) == dial }
-            .map { entity -> entity.toAppInfo(dial) }
-    }.distinctUntilChanged()
-
     override suspend fun setDial(packageName: String, dial: AppDial) {
         prefs.setDial(packageName, dial)
-        appDao.updateAll(appDao.getAppsForPackage(packageName).map { it.copy(frictionDial = dial.ordinal) })
-    }
-
-    override suspend fun getDial(packageName: String): AppDial {
-        val dials = prefs.dials.first()
-        return dials[packageName] ?: AppDial.MOVE
     }
 
     override suspend fun setAnchors(anchors: List<Anchor>) {
         prefs.setAnchors(anchors)
     }
 
-    @OnLifecycleEvent(Lifecycle.Event.ON_START)
-    fun onStart() {
+    override fun onStart(owner: LifecycleOwner) {
         val callback = object : LauncherApps.Callback() {
             override fun onPackageAdded(packageName: String, user: UserHandle) {
                 ioScope.launch { refreshApps() }
@@ -239,8 +216,7 @@ class AppRepositoryImpl(
         launcherApps.registerCallback(callback)
     }
 
-    @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
-    fun onStop() {
+    override fun onStop(owner: LifecycleOwner) {
         launcherAppsCallback?.let { launcherApps.unregisterCallback(it) }
         launcherAppsCallback = null
     }

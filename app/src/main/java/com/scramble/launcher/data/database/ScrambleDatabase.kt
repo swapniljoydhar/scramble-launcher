@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
@@ -18,10 +17,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CooldownEntity::class,
         SessionSeedEntity::class
     ],
-    version = 2,
-    exportSchema = false
+    version = 3,
+    exportSchema = true
 )
-@TypeConverters(Converters::class)
 abstract class ScrambleDatabase : RoomDatabase() {
     abstract fun appDao(): AppDao
     abstract fun placementDao(): PlacementDao
@@ -57,6 +55,35 @@ abstract class ScrambleDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // getPlacementsForSession filters on sessionSeed for every session change; index it.
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_placements_sessionSeed ON placements(sessionSeed)"
+                )
+                // apps.frictionDial was write-only dead weight (dials live in preferences); rebuild without it.
+                database.execSQL(
+                    """CREATE TABLE IF NOT EXISTS apps_new (
+                        packageName TEXT NOT NULL,
+                        isWorkProfile INTEGER NOT NULL,
+                        label TEXT NOT NULL,
+                        iconResource TEXT,
+                        componentName TEXT,
+                        lastUpdated INTEGER NOT NULL,
+                        PRIMARY KEY(packageName, isWorkProfile)
+                    )""".trimIndent()
+                )
+                database.execSQL(
+                    """INSERT OR IGNORE INTO apps_new
+                        (packageName, isWorkProfile, label, iconResource, componentName, lastUpdated)
+                        SELECT packageName, isWorkProfile, label, iconResource, componentName, lastUpdated
+                        FROM apps""".trimIndent()
+                )
+                database.execSQL("DROP TABLE apps")
+                database.execSQL("ALTER TABLE apps_new RENAME TO apps")
+            }
+        }
+
         @Volatile private var INSTANCE: ScrambleDatabase? = null
 
         fun getInstance(context: Context): ScrambleDatabase {
@@ -65,24 +92,10 @@ abstract class ScrambleDatabase : RoomDatabase() {
                     context.applicationContext,
                     ScrambleDatabase::class.java,
                     "scramble_database"
-                ).addMigrations(MIGRATION_1_2).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
                 INSTANCE = instance
                 instance
             }
         }
     }
-}
-
-class Converters {
-    @androidx.room.TypeConverter
-    fun fromIntList(list: List<Int>?): String? = list?.joinToString(",")
-
-    @androidx.room.TypeConverter
-    fun toIntList(data: String?): List<Int>? = data?.split(",")?.map { it.toInt() }
-
-    @androidx.room.TypeConverter
-    fun fromStringList(list: List<String>?): String? = list?.joinToString(",")
-
-    @androidx.room.TypeConverter
-    fun toStringList(data: String?): List<String>? = data?.split(",")
 }

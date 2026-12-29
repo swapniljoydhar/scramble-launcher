@@ -9,13 +9,13 @@ import com.scramble.launcher.domain.gate.LoopBreaker
 import com.scramble.launcher.data.database.CooldownDao
 import com.scramble.launcher.data.database.GateLogDao
 import com.scramble.launcher.data.database.LastReasonDao
+import com.scramble.launcher.data.database.NotificationMetadataDao
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 
 class GateViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -60,18 +60,18 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
     private val gateLogDao: GateLogDao by lazy { db.gateLogDao() }
     private val lastReasonDao: LastReasonDao by lazy { db.lastReasonDao() }
     private val cooldownDao: CooldownDao by lazy { db.cooldownDao() }
+    private val notificationMetadataDao: NotificationMetadataDao by lazy { db.notificationMetadataDao() }
 
     companion object {
         const val GATE_TIMER_2S_MS = 2_000L
         const val GATE_TIMER_5S_MS = 5_000L
-        const val LOOP_THRESHOLD_SINGLE = 4
-        const val LOOP_THRESHOLD_TOTAL = 8
-        val LOOKBACK_20_MIN = TimeUnit.MINUTES.toMillis(20)
-        val LOOKBACK_30_MIN = TimeUnit.MINUTES.toMillis(30)
         const val COOLDOWN_MS = 10 * 60 * 1000L // 10-minute cooldown after bypass
         const val BYPASS_THRESHOLD = 3
         const val ABORT_THRESHOLD = 1
         const val LAST_REASON_TTL_MS = 24 * 60 * 60 * 1000L // 24 hours
+
+        // Window for bypass/abort suggestions; matches the log size the old fetch counted over.
+        const val SUGGESTION_LOG_WINDOW = 100
     }
 
     init {
@@ -88,22 +88,21 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
             // Clean expired cooldowns
             cooldownDao.cleanExpired(now)
 
-            val existingCooldown = cooldownDao.getCooldown(packageName)
-            val cooldownActive = existingCooldown != null && existingCooldown.cooldownUntilMs > now
-            if (cooldownActive) {
+            val cooldownUntil = cooldownDao.getCooldown(packageName)?.cooldownUntilMs ?: 0L
+            if (cooldownUntil > now) {
                 _state.value = _state.value.copy(
                     status = GateStatus.Cooldown,
                     isCooldown = true,
-                    cooldownRemaining = (existingCooldown!!.cooldownUntilMs - now) / 1000,
+                    cooldownRemaining = (cooldownUntil - now) / 1000,
                     packageName = packageName
                 )
                 return@launch
             }
 
-            // Only successful opens count toward the loop breaker.
-            val singleAppCount = gateLogDao.getOpenedCountsSince(now - LOOKBACK_20_MIN)
-                .firstOrNull { it.appPackage == packageName }?.count ?: 0
-            val totalCount = gateLogDao.getTotalOpenedSince(now - LOOKBACK_30_MIN)
+            // Only successful opens count toward the loop breaker. Thresholds and windows
+            // come from LoopBreaker — one source of truth.
+            val singleAppCount = gateLogDao.getOpenedCountSince(packageName, now - LoopBreaker.SINGLE_APP_WINDOW_MS)
+            val totalCount = gateLogDao.getTotalOpenedSince(now - LoopBreaker.TOTAL_WINDOW_MS)
 
             if (LoopBreaker.shouldTrigger(singleAppCount, totalCount)) {
                 val count = if (singleAppCount >= LoopBreaker.SINGLE_APP_THRESHOLD) singleAppCount else totalCount
@@ -275,8 +274,8 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
         } else {
-            val existingReason = lastReasonDao.getReason(packageName)
-            existingReason?.let { lastReasonDao.deleteReason(packageName) }
+            // Delete is idempotent; no read needed to check existence.
+            lastReasonDao.deleteReason(packageName)
         }
 
         val cooldownMs = if (outcome == "bypass") COOLDOWN_MS else 0L
@@ -287,18 +286,15 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
             )
         )
 
-        // Clear metadata in NotificationListener when app is opened through gate
+        // Opening through the gate clears the held-notification metadata for that app.
         if (outcome == "opened") {
-            val app = getApplication<Application>()
-            val listener = app.getSystemService(android.service.notification.NotificationListenerService::class.java)
-            if (listener is com.scramble.launcher.service.NotificationListener) {
-                listener.clearPackageMetadata(packageName)
-            }
+            notificationMetadataDao.clearMetadata(packageName)
         }
 
-        val recentLogs = gateLogDao.getLogsForApp(packageName, 100)
-        val bypassCount = recentLogs.count { it.outcome == 2 }
-        val abortCount = recentLogs.count { it.outcome == 1 }
+        val outcomeCounts = gateLogDao.getOutcomeCountsLast(packageName, SUGGESTION_LOG_WINDOW)
+            .associateBy({ it.outcome }, { it.count })
+        val bypassCount = outcomeCounts[2] ?: 0
+        val abortCount = outcomeCounts[1] ?: 0
 
         val suggestion = when {
             bypassCount >= BYPASS_THRESHOLD && abortCount <= ABORT_THRESHOLD ->

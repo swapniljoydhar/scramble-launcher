@@ -10,6 +10,7 @@ local.properties
 *.jks
 *.keystore
 key.properties
+keystore.properties
 
 # IDE and OS state
 .idea/
@@ -22,6 +23,9 @@ graphify-out/
 # Generated packages and local test captures
 *.apk
 captures/
+build-*.log
+build-log.txt
+build-release-log.txt
 
 # Local Graphify helper scripts and captured device diagnostics
 checkdrawer.png

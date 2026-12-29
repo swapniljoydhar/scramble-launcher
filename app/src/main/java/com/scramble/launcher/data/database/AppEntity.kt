@@ -8,7 +8,6 @@ data class AppEntity(
     val label: String,
     val iconResource: String? = null,
     val componentName: String? = null,
-    val frictionDial: Int = 1, // MOVE = 1 default
     val isWorkProfile: Boolean = false,
     val lastUpdated: Long = System.currentTimeMillis()
 )

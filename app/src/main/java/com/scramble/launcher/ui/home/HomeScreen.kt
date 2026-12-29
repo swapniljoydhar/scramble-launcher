@@ -48,8 +48,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Widgets
@@ -253,9 +251,8 @@ fun HomeScreen(
         val geometryEngine = (context.applicationContext as com.scramble.launcher.ScrambleApplication)
             .getGeometryEngine()
         val anchorPackages = anchors.map { it.packageName }.toSet()
-        val oldAnchorPositions = anchors.mapNotNull { anchor ->
-            viewModel.appRepository.getPlacement(anchor.packageName)?.let { anchor.packageName to it }
-        }.toMap()
+        // Batch lookup: one query for all anchors instead of one per anchor.
+        val oldAnchorPositions = viewModel.appRepository.getPlacementsForPackages(anchors.map { it.packageName })
         val generated = reserveFolderCells(geometryEngine.generatePlacements(
             apps.map { it.packageName },
             anchors.map { it.packageName },
@@ -277,8 +274,6 @@ fun HomeScreen(
             widgetController.stopListening()
         }
     }
-
-    val frictionApps = homeApps
 
     // Use generated placements from GeometryEngine, fall back to database placements
     val effectivePlacements = remember(placements, generatedPlacements, apps) {
@@ -457,10 +452,6 @@ fun HomeScreen(
             viewModel.prefs.initializeDockAppsIfMissing(DefaultDockApps.select(apps))
         }
     }
-
-    // Variables for folder drag-out handling
-    val currentPlacementsForDialog = viewModel.placements.collectAsStateWithLifecycle(initialValue = emptyList()).value
-    val currentSeedForDialog = viewModel.sessionSeed.collectAsStateWithLifecycle(initialValue = System.currentTimeMillis()).value
 
     val createFolder: (AppInfo, AppInfo) -> Unit = { first, second ->
         val targetPlacement = effectivePlacements.find { it.packageName == second.packageName }
@@ -675,7 +666,7 @@ fun HomeScreen(
                         )
                         else PageContent(
                             page = currentPage,
-                            apps = frictionApps,
+                            apps = homeApps,
                             placements = effectivePlacements,
                             zone = Zone.COLD,
                             grayscaleEnabled = grayscaleEnabled,
@@ -888,10 +879,10 @@ fun HomeScreen(
                                     }
                                     folders = updatedFolders
                                     folderStore.save(updatedFolders)
-                                    val restoredPlacements = reserveFolderCells(currentPlacementsForDialog, updatedFolders)
+                                    val restoredPlacements = reserveFolderCells(placements, updatedFolders)
                                     manualPlacementOverrides = restoredPlacements.associateBy { it.packageName }
                                     scope.launch {
-                                        viewModel.appRepository.savePlacements(restoredPlacements, currentSeedForDialog)
+                                        viewModel.appRepository.savePlacements(restoredPlacements, sessionSeed)
                                     }
                                     if (remainingPackages.size < 2) {
                                         showFolder = false
