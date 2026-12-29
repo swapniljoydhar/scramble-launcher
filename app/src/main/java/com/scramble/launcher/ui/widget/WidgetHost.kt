@@ -11,11 +11,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -112,17 +113,22 @@ fun WidgetHost(
     if (view != null) {
         Box(modifier = modifier.fillMaxWidth()) {
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
-            IconButton(
-                onClick = onRemove,
+            // Quiet removal affordance: a small glass circle, theme-aware — not a floating
+            // stock button shouting over the widget.
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(36.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), CircleShape)
+                    .padding(6.dp)
+                    .size(28.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), CircleShape)
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Remove widget",
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }

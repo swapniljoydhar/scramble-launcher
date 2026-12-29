@@ -137,6 +137,40 @@ object PlacementOps {
     }
 
     /**
+     * Keep every folder's cell reserved when a session shuffle or any placement edit would
+     * otherwise reuse it: folder-member apps keep their placements untouched, and any other
+     * app landing on a taken cell migrates to the lowest free one, spilling to the next page
+     * when a page fills. Moved verbatim from the home-grid helpers so all grid math lives here.
+     */
+    fun reserveFolderCells(
+        placements: List<Placement>,
+        folders: List<HomeFolder>
+    ): List<Placement> {
+        val folderPackages = folders.flatMapTo(mutableSetOf()) { it.packageNames }
+        val occupiedByPage = mutableMapOf<Int, MutableSet<Int>>()
+        folders.forEach { folder ->
+            occupiedByPage.getOrPut(folder.page.coerceAtLeast(0)) { mutableSetOf() }
+                .add(folder.cellIndex())
+        }
+        return placements.map { placement ->
+            if (placement.packageName in folderPackages) return@map placement
+            var page = placement.page.coerceAtLeast(0)
+            var occupied = occupiedByPage.getOrPut(page) { mutableSetOf() }
+            val preferredCell = placement.cellIndex()
+            var cell = if (preferredCell !in occupied) preferredCell else -1
+            while (cell == -1) {
+                cell = (0 until CELLS_PER_PAGE).firstOrNull { it !in occupied } ?: -1
+                if (cell == -1) {
+                    page++
+                    occupied = occupiedByPage.getOrPut(page) { mutableSetOf() }
+                }
+            }
+            occupied += cell
+            placement.copy(page = page, row = cell / GRID_COLS, col = cell % GRID_COLS)
+        }
+    }
+
+    /**
      * Keep anchors at their previous cells when a new session regenerates the grid; everything
      * else takes the generated position. The re-seeded copy matches the original inline logic.
      */

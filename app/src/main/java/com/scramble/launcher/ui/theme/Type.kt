@@ -39,8 +39,8 @@ val ScrambleTypography = Typography(
 val ScrambleClockStyle = TextStyle(
     fontFamily = Sora,
     fontWeight = FontWeight.Light,
-    fontSize = 56.sp,
-    lineHeight = 60.sp,
+    fontSize = 40.sp,
+    lineHeight = 44.sp,
     letterSpacing = (-0.5).sp
 )
 

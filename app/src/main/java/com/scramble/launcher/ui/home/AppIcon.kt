@@ -1,11 +1,9 @@
 package com.scramble.launcher.ui.home
 
+import android.content.ComponentName
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.content.Context
-import android.content.ComponentName
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,69 +14,49 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.scramble.launcher.data.icons.AppIconCache
 import com.scramble.launcher.data.icons.IconPackManager
 import com.scramble.launcher.data.icons.LauncherActivityCatalog
 import com.scramble.launcher.domain.model.AppInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
+/**
+ * Loads (and caches) an app's icon bitmap — the single source of icon truth.
+ * ScrambleTile and the transitional AppIcon both consume this.
+ */
 @Composable
-fun AppIcon(
-    app: AppInfo,
-    size: androidx.compose.ui.unit.Dp = 48.dp,
-    label: String = "",
-    showLabel: Boolean = false,
-    grayscale: Boolean = false,
-    labelColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
-    iconPack: String = "",
-    iconPackPackage: String = "",
-    hasNotificationDot: Boolean = false,
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier
-) {
+fun rememberAppIcon(app: AppInfo, iconPackPackage: String): ImageBitmap? {
     val context = LocalContext.current
     val iconPackManager = remember(context) { IconPackManager.getInstance(context) }
-    val iconShape: Shape? = when (iconPack) {
-        "round" -> CircleShape
-        "square" -> RectangleShape
-        "squircle" -> RoundedCornerShape(28.dp)
-        else -> null
-    }
-    val colorFilter: ColorFilter? = if (grayscale) {
-        ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
-            0.3f, 0.59f, 0.11f, 0f, 0f,
-            0.3f, 0.59f, 0.11f, 0f, 0f,
-            0.3f, 0.59f, 0.11f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f
-        )))
-    } else null
-
     val iconBitmap by produceState<ImageBitmap?>(
         initialValue = null,
         app.packageName,
@@ -103,7 +81,38 @@ fun AppIcon(
         }
         value = bitmap?.asImageBitmap()
     }
-    val renderedIcon = iconBitmap
+    return iconBitmap
+}
+
+/** Transitional stock-style icon; the redesign's ScrambleTile replaces it everywhere by Phase 4. */
+@Composable
+fun AppIcon(
+    app: AppInfo,
+    size: Dp = 48.dp,
+    label: String = "",
+    showLabel: Boolean = false,
+    grayscale: Boolean = false,
+    labelColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    iconPack: String = "",
+    iconPackPackage: String = "",
+    hasNotificationDot: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val renderedIcon = rememberAppIcon(app, iconPackPackage)
+    val iconShape: Shape? = when (iconPack) {
+        "round" -> CircleShape
+        "square" -> null // no clip
+        "squircle" -> RoundedCornerShape(28.dp)
+        else -> null
+    }
+    val colorFilter: ColorFilter? = if (grayscale) {
+        ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+            0.3f, 0.59f, 0.11f, 0f, 0f,
+            0.3f, 0.59f, 0.11f, 0f, 0f,
+            0.3f, 0.59f, 0.11f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        )))
+    } else null
 
     Column(
         modifier = modifier.width(size),
@@ -139,13 +148,12 @@ fun AppIcon(
                     )
                 }
             }
-            
-            // Notification dot
+
             if (hasNotificationDot) {
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .background(MaterialTheme.colorScheme.error, RoundedCornerShape(5.dp))
+                        .background(MaterialTheme.colorScheme.error, CircleShape)
                         .align(Alignment.TopEnd)
                         .padding(top = 2.dp, end = 2.dp)
                 )
@@ -161,24 +169,17 @@ fun AppIcon(
                 textAlign = TextAlign.Center,
                 color = labelColor,
                 fontWeight = FontWeight.Normal,
-                style = androidx.compose.ui.text.TextStyle(
-                    shadow = androidx.compose.ui.graphics.Shadow(
-                        color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
-                        blurRadius = 8f
-                    )
-                ),
                 modifier = Modifier.fillMaxWidth()
             )
         }
     }
 }
 
-
 private fun loadSystemAppIcon(context: Context, app: AppInfo): Bitmap? = runCatching {
     val userManager = context.getSystemService(android.os.UserManager::class.java)
     val currentUser = android.os.Process.myUserHandle()
     val targetUser = if (app.isWorkProfile) {
-        userManager.userProfiles.firstOrNull { it != currentUser }
+        userManager?.userProfiles?.firstOrNull { it != currentUser }
     } else currentUser
     val component = app.componentName?.let(ComponentName::unflattenFromString)
     val profileIcon = targetUser?.let { user ->

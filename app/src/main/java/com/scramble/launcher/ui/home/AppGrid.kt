@@ -1,13 +1,20 @@
 package com.scramble.launcher.ui.home
 
+import android.os.SystemClock
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,38 +24,73 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.ColorMatrixColorFilter
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.domain.model.HomeFolder
 import com.scramble.launcher.domain.model.Placement
 import com.scramble.launcher.domain.model.Zone
+import com.scramble.launcher.ui.components.ScrambleTile
+import com.scramble.launcher.ui.theme.LocalScrambleGlass
+import com.scramble.launcher.ui.theme.ScrambleMotion
+import com.scramble.launcher.ui.theme.ScrambleShapes
+import com.scramble.launcher.ui.theme.TileSquircle
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+
+// Grid-edit constants — named once, used everywhere.
+private const val FOLDER_HOLD_MS = 550L
+private const val DRAG_SLOP_PX = 24f
+private const val PAGE_PEEK_PX = 24f
+private const val DRAG_LIFT_SCALE = 1.08f
+private const val DROP_TARGET_SCALE = 1.02f
+private const val GRID_COLUMNS = 4
+
+private fun cellKey(row: Int, col: Int) = "${row}_${col}"
+
+/** All mutable drag state in one place, with a single reset path. */
+private class GridDragState {
+    var draggedApp by mutableStateOf<AppInfo?>(null)
+    var dragOffset by mutableStateOf(Offset.Zero)
+    var target by mutableStateOf<HomeGridEntry?>(null)
+    var targetEnteredAt by mutableStateOf(0L)
+    var adjacentPageDirection by mutableStateOf(0)
+    val itemBounds = mutableStateMapOf<String, Rect>()
+
+    val isDragging: Boolean get() = draggedApp != null
+
+    fun reset() {
+        draggedApp = null
+        dragOffset = Offset.Zero
+        target = null
+        targetEnteredAt = 0L
+        adjacentPageDirection = 0
+    }
+}
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -71,247 +113,308 @@ fun AppGrid(
     iconSizeDp: Int = 56,
     iconPack: String = "",
     iconPackPackage: String = "",
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier
+    modifier: Modifier = Modifier
 ) {
     val placementMap = placements.associateBy { it.packageName }
-    val pageApps = apps.filter { app ->
-        placementMap[app.packageName]?.page == currentPage
-    }.sortedWith(compareBy({ placementMap[it.packageName]?.row ?: Int.MAX_VALUE }, { placementMap[it.packageName]?.col ?: Int.MAX_VALUE }))
+    val pageApps = apps.filter { placementMap[it.packageName]?.page == currentPage }
+        .sortedWith(
+            compareBy(
+                { placementMap[it.packageName]?.row ?: Int.MAX_VALUE },
+                { placementMap[it.packageName]?.col ?: Int.MAX_VALUE }
+            )
+        )
     val gridEntries = orderHomeGridEntries(pageApps, placementMap, folders, currentPage)
 
-    var draggedApp by remember { mutableStateOf<AppInfo?>(null) }
-    var dragOffsetX by remember { mutableStateOf(0f) }
-    var dragOffsetY by remember { mutableStateOf(0f) }
-    var isDragging by remember { mutableStateOf(false) }
-    var targetEntry by remember { mutableStateOf<HomeGridEntry?>(null) }
-    var targetEnteredAt by remember { mutableStateOf(0L) }
-    var adjacentPageDirection by remember { mutableStateOf(0) }
-    val itemBounds = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
+    val dragState = remember { GridDragState() }
+
+    // The folder-merge hint flips exactly once after the hold dwell — read live, never stale.
+    var folderHintReady by remember { mutableStateOf(false) }
+    LaunchedEffect(dragState.target, dragState.targetEnteredAt) {
+        folderHintReady = false
+        if (dragState.target != null) {
+            delay(FOLDER_HOLD_MS)
+            folderHintReady = true
+        }
+    }
 
     fun updateDropTarget() {
-        val app = draggedApp ?: return
+        val app = dragState.draggedApp ?: return
         val placement = placementMap[app.packageName] ?: return
-        val origin = itemBounds["${placement.row}_${placement.col}"] ?: return
-        val center = origin.center + androidx.compose.ui.geometry.Offset(dragOffsetX, dragOffsetY)
-        val leftEdge = itemBounds.values.minOfOrNull { it.left }
-        val rightEdge = itemBounds.values.maxOfOrNull { it.right }
-        adjacentPageDirection = when {
-            leftEdge != null && center.x < leftEdge - 24f -> -1
-            rightEdge != null && center.x > rightEdge + 24f -> 1
+        val origin = dragState.itemBounds[cellKey(placement.row, placement.col)] ?: return
+        val center = origin.center + dragState.dragOffset
+        val leftEdge = dragState.itemBounds.values.minOfOrNull { it.left }
+        val rightEdge = dragState.itemBounds.values.maxOfOrNull { it.right }
+        dragState.adjacentPageDirection = when {
+            leftEdge != null && center.x < leftEdge - PAGE_PEEK_PX -> -1
+            rightEdge != null && center.x > rightEdge + PAGE_PEEK_PX -> 1
             else -> 0
         }
         val nextTarget = gridEntries.firstOrNull { entry ->
             (entry !is HomeGridEntry.App || entry.info.packageName != app.packageName) &&
-                itemBounds["${entry.row}_${entry.col}"]?.contains(center) == true
+                dragState.itemBounds[cellKey(entry.row, entry.col)]?.contains(center) == true
         }
-        if (nextTarget != targetEntry) {
-            targetEntry = nextTarget
-            targetEnteredAt = android.os.SystemClock.uptimeMillis()
+        if (nextTarget != dragState.target) {
+            dragState.target = nextTarget
+            dragState.targetEnteredAt = SystemClock.uptimeMillis()
         }
     }
 
+    fun finishDrag() {
+        val dragged = dragState.draggedApp
+        if (dragged == null) {
+            dragState.reset()
+            return
+        }
+        val moved = abs(dragState.dragOffset.x) + abs(dragState.dragOffset.y) > DRAG_SLOP_PX
+        if (!moved) {
+            dragState.reset()
+            onAppLongClick(dragged)
+            return
+        }
+        when (val target = dragState.target) {
+            is HomeGridEntry.App -> if (dragged.packageName != target.info.packageName) {
+                if (SystemClock.uptimeMillis() - dragState.targetEnteredAt >= FOLDER_HOLD_MS) {
+                    onCreateFolder(dragged, target.info)
+                } else {
+                    onReorderApps(dragged, target.info)
+                }
+            }
+            is HomeGridEntry.Folder -> onAddAppToFolder(dragged, target.info)
+            is HomeGridEntry.Empty -> onMoveApp(dragged, currentPage, target.row, target.col)
+            null -> if (dragState.adjacentPageDirection != 0) {
+                onMoveAppAdjacentPage(dragged, dragState.adjacentPageDirection)
+            }
+        }
+        dragState.reset()
+    }
+
+    val cellHeight = (iconSizeDp + 32).dp
+
     LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        columns = GridCells.Fixed(GRID_COLUMNS),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize()
     ) {
-        items(gridEntries, key = {
-            when (it) {
-                is HomeGridEntry.App -> "app_${it.info.packageName}"
-                is HomeGridEntry.Folder -> "folder_${it.info.id}"
-                is HomeGridEntry.Empty -> "empty_${it.row}_${it.col}"
+        items(gridEntries, key = { entry ->
+            when (entry) {
+                is HomeGridEntry.App -> "app_${entry.info.packageName}"
+                is HomeGridEntry.Folder -> "folder_${entry.info.id}"
+                is HomeGridEntry.Empty -> "empty_${entry.row}_${entry.col}"
             }
         }) { entry ->
             when (entry) {
                 is HomeGridEntry.Empty -> Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height((iconSizeDp + 32).dp)
-                        .onGloballyPositioned { itemBounds["${entry.row}_${entry.col}"] = it.boundsInRoot() }
+                        .height(cellHeight)
+                        .onGloballyPositioned {
+                            dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
+                        }
                         .background(
-                            if (isDragging && targetEntry == entry) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                            RoundedCornerShape(16.dp)
+                            if (dragState.isDragging && dragState.target == entry) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            } else {
+                                androidx.compose.ui.graphics.Color.Transparent
+                            },
+                            TileSquircle
                         )
                 )
+
                 is HomeGridEntry.Folder -> HomeFolderTile(
                     folder = entry.info,
                     apps = apps.filter { it.packageName in entry.info.packageNames },
-                    iconPack = iconPack,
                     iconPackPackage = iconPackPackage,
+                    cellHeight = cellHeight,
                     onClick = { onFolderClick(entry.info) },
-                    modifier = Modifier.onGloballyPositioned { itemBounds["${entry.row}_${entry.col}"] = it.boundsInRoot() }
-                )
-                is HomeGridEntry.App -> {
-            val app = entry.info
-            val placement = placementMap[app.packageName]
-            val isInZone = placement?.zone == zone
-            val grayscale = grayscaleEnabled &&
-                zone == Zone.COLD &&
-                app.frictionDial in setOf(
-                    com.scramble.launcher.domain.model.AppDial.ASK,
-                    com.scramble.launcher.domain.model.AppDial.MAZE
-                ) &&
-                isInZone
-
-            val iconModifier = androidx.compose.ui.Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { coords ->
-                    itemBounds["${entry.row}_${entry.col}"] = coords.boundsInRoot()
-                }
-            val dragModifier = iconModifier
-                .combinedClickable(
-                    onClick = { onAppClick(app) },
-                    onLongClick = { onAppLongClick(app) }
-                )
-                .pointerInput(app) {
-                    var moved = false
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = {
-                            draggedApp = app
-                            isDragging = true
-                            moved = false
-                            dragOffsetX = 0f
-                            dragOffsetY = 0f
-                            targetEnteredAt = android.os.SystemClock.uptimeMillis()
-                        },
-                        onDrag = { change, dragAmount ->
-                            if (kotlin.math.abs(dragAmount.x) + kotlin.math.abs(dragAmount.y) > 24f) moved = true
-                            dragOffsetX += dragAmount.x
-                            dragOffsetY += dragAmount.y
-                            updateDropTarget()
-                            change.consume()
-                        },
-                        onDragEnd = {
-                            if (!moved) {
-                                onAppLongClick(app)
-                            } else {
-                                when (val target = targetEntry) {
-                                    is HomeGridEntry.App -> if (app.packageName != target.info.packageName) {
-                                        if (android.os.SystemClock.uptimeMillis() - targetEnteredAt >= 550L) {
-                                            onCreateFolder(app, target.info)
-                                        } else {
-                                            onReorderApps(app, target.info)
-                                        }
-                                    }
-                                    is HomeGridEntry.Folder -> onAddAppToFolder(app, target.info)
-                                    is HomeGridEntry.Empty -> onMoveApp(app, currentPage, target.row, target.col)
-                                    null -> if (adjacentPageDirection != 0) onMoveAppAdjacentPage(app, adjacentPageDirection)
-                                }
-                            }
-                            isDragging = false
-                            draggedApp = null
-                            dragOffsetX = 0f
-                            dragOffsetY = 0f
-                            targetEntry = null
-                            adjacentPageDirection = 0
-                            targetEnteredAt = 0L
-                        },
-                        onDragCancel = {
-                            isDragging = false
-                            draggedApp = null
-                            dragOffsetX = 0f
-                            dragOffsetY = 0f
-                            targetEntry = null
-                            adjacentPageDirection = 0
-                            targetEnteredAt = 0L
-                        }
-                    )
-                }
-
-            Box(modifier = dragModifier) {
-                // Drop target indicator
-                if (isDragging && draggedApp != app && targetEntry == entry) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp))
-                            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = "Drop to move or hold to create folder",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(32.dp)
-                            )
-                            Text(
-                                text = if (android.os.SystemClock.uptimeMillis() - targetEnteredAt >= 550L) "Release to create folder" else "Release to swap · hold for folder",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                    modifier = Modifier.onGloballyPositioned {
+                        dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
                     }
-                }
+                )
 
-                AppIcon(
-                    app = app,
-                    size = iconSizeDp.dp,
-                    label = app.label,
-                    showLabel = true,
-                    grayscale = grayscale,
-                    labelColor = Color.White,
+                is HomeGridEntry.App -> AppGridTile(
+                    entry = entry,
+                    dragState = dragState,
+                    folderHintReady = folderHintReady,
+                    grayscaleEnabled = grayscaleEnabled,
+                    zone = zone,
+                    packagesWithUnread = packagesWithUnread,
+                    iconSizeDp = iconSizeDp,
                     iconPack = iconPack,
                     iconPackPackage = iconPackPackage,
-                    hasNotificationDot = packagesWithUnread.contains(app.packageName),
-                    modifier = androidx.compose.ui.Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            if (draggedApp == app) {
-                                translationX = dragOffsetX
-                                translationY = dragOffsetY
-                                scaleX = 1.1f
-                                scaleY = 1.1f
-                                alpha = 0.8f
-                            } else if (targetEntry == entry) {
-                                scaleX = 1.05f
-                                scaleY = 1.05f
-                            }
-                        }
+                    onAppClick = onAppClick,
+                    onAppLongClick = onAppLongClick,
+                    onCreateFolder = onCreateFolder,
+                    onReorderApps = onReorderApps,
+                    onMoveApp = onMoveApp,
+                    onAddAppToFolder = onAddAppToFolder,
+                    updateDropTarget = ::updateDropTarget,
+                    finishDrag = ::finishDrag
                 )
             }
         }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun AppGridTile(
+    entry: HomeGridEntry.App,
+    dragState: GridDragState,
+    folderHintReady: Boolean,
+    grayscaleEnabled: Boolean,
+    zone: Zone,
+    packagesWithUnread: Set<String>,
+    iconSizeDp: Int,
+    iconPack: String,
+    iconPackPackage: String,
+    onAppClick: (AppInfo) -> Unit,
+    onAppLongClick: (AppInfo) -> Unit,
+    onCreateFolder: (AppInfo, AppInfo) -> Unit,
+    onReorderApps: (AppInfo, AppInfo) -> Unit,
+    onMoveApp: (AppInfo, Int, Int, Int) -> Unit,
+    onAddAppToFolder: (AppInfo, HomeFolder) -> Unit,
+    updateDropTarget: () -> Unit,
+    finishDrag: () -> Unit
+) {
+    val app = entry.info
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isDragged = dragState.draggedApp == app
+    val isTarget = !isDragged && dragState.target == entry
+    val isGated = app.frictionDial == AppDial.ASK || app.frictionDial == AppDial.MAZE
+
+    val scale by animateFloatAsState(
+        targetValue = when {
+            isDragged -> DRAG_LIFT_SCALE
+            isTarget -> DROP_TARGET_SCALE
+            isPressed -> ScrambleMotion.PRESS_SCALE
+            else -> 1f
+        },
+        animationSpec = tween(ScrambleMotion.FAST_MS, easing = ScrambleMotion.Easing),
+        label = "tileScale"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned {
+                dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
+            }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                if (isDragged) {
+                    translationX = dragState.dragOffset.x
+                    translationY = dragState.dragOffset.y
+                    alpha = 0.85f
                 }
             }
-        }
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null, // the scale step is the feedback; no stock ripple on glass
+                onClick = { onAppClick(app) },
+                onLongClick = { onAppLongClick(app) }
+            )
+            .pointerInput(app) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = {
+                        dragState.draggedApp = app
+                        dragState.dragOffset = Offset.Zero
+                        dragState.target = null
+                        dragState.targetEnteredAt = SystemClock.uptimeMillis()
+                    },
+                    onDrag = { change, dragAmount ->
+                        dragState.dragOffset += dragAmount
+                        updateDropTarget()
+                        change.consume()
+                    },
+                    onDragEnd = { finishDrag() },
+                    onDragCancel = { dragState.reset() }
+                )
+            }
+    ) {
+        ScrambleTile(
+            app = app,
+            iconSize = iconSizeDp.dp,
+            iconPack = iconPack,
+            iconPackPackage = iconPackPackage,
+            isAnchor = entry.placement.zone == Zone.HOT,
+            grayscale = grayscaleEnabled && zone == Zone.COLD && isGated && entry.placement.zone == zone,
+            // The lock marks apps whose gate is armed — anchors are exempt (their taps skip the gate).
+            showLockBadge = isGated && entry.placement.zone != Zone.HOT,
+            hasNotificationDot = packagesWithUnread.contains(app.packageName),
+            isDropTarget = isTarget,
+            dropHint = if (isTarget) {
+                if (folderHintReady) "Release for folder" else "Swap · hold for folder"
+            } else null
+        )
+    }
 }
 
 @Composable
 private fun HomeFolderTile(
     folder: HomeFolder,
     apps: List<AppInfo>,
-    iconPack: String,
     iconPackPackage: String,
+    cellHeight: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp)
+    val glass = LocalScrambleGlass.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(cellHeight)
+            .clip(TileSquircle)
+            .background(
+                Brush.verticalGradient(
+                    listOf(glass.fill, glass.fill.copy(alpha = glass.fill.alpha * 0.82f))
+                ),
+                TileSquircle
+            )
+            .border(1.dp, glass.hairline, TileSquircle)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                apps.take(2).forEach { AppIcon(app = it, size = 30.dp, showLabel = false, iconPack = iconPack, iconPackPackage = iconPackPackage) }
+                apps.take(2).forEach { MiniAppIcon(it, 26.dp, iconPackPackage) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                apps.drop(2).take(2).forEach { AppIcon(app = it, size = 30.dp, showLabel = false, iconPack = iconPack, iconPackPackage = iconPackPackage) }
+                apps.drop(2).take(2).forEach { MiniAppIcon(it, 26.dp, iconPackPackage) }
             }
             Text(
                 text = folder.name,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                fontSize = 11.sp,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+private fun MiniAppIcon(app: AppInfo, size: Dp, iconPackPackage: String) {
+    val icon = rememberAppIcon(app, iconPackPackage)
+    if (icon != null) {
+        Image(
+            bitmap = icon,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(size)
+        )
+    } else {
+        Box(
+            Modifier
+                .size(size)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, ScrambleShapes.extraSmall)
+        )
     }
 }

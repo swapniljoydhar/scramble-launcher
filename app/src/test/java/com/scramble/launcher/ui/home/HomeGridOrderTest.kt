@@ -4,6 +4,7 @@ import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.domain.model.HomeFolder
 import com.scramble.launcher.domain.model.Placement
 import com.scramble.launcher.domain.model.Zone
+import com.scramble.launcher.domain.placement.PlacementOps
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -38,7 +39,7 @@ class HomeGridOrderTest {
         val collision = placement("collision", 0, 1)
         val folder = HomeFolder("folder", "Folder", listOf("folded"), page = 1, row = 0, col = 1)
 
-        val reserved = reserveFolderCells(listOf(folded, collision), listOf(folder))
+        val reserved = PlacementOps.reserveFolderCells(listOf(folded, collision), listOf(folder))
         val collisionAfter = reserved.single { it.packageName == "collision" }
         val entries = orderHomeGridEntries(
             apps = listOf(app("folded"), app("collision")),
