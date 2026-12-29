@@ -7,6 +7,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.graphics.Rect
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.core.content.IntentCompat
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -34,6 +35,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
         // Check for crash loop FIRST - synchronous check before any coroutines
         val app = application as ScrambleApplication

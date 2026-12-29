@@ -4,8 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import com.scramble.launcher.ui.theme.ScrambleTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -63,7 +63,9 @@ class GateActivity : ComponentActivity() {
                 }
             }
 
-            MaterialTheme {
+            // The gate is the product's signature moment; it renders on the app palette,
+            // not stock Material defaults.
+            ScrambleTheme {
                 Surface {
                     if (gateState.status == GateViewModel.GateStatus.LoopDetected) {
                         LoopBreakerScreen(viewModel = viewModel) { finish() }
