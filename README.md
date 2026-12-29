@@ -2,7 +2,7 @@
 
 Scramble is an Android home launcher built to make habitual app opening more deliberate. It keeps the normal launcher essentials—home pages, an app drawer, folders, widgets, and a dock—while adding session-based app placement, per-app friction settings, and an optional notification digest flow.
 
-> **Status:** Active development. M1 (launcher and friction flow) and M2 (Quiet notification digests) are the current focus. M3 customization is not represented as complete. Debug builds are supported; release signing and release validation are not configured.
+> **Status:** Active development. M1 (launcher and friction flow) and M2 (Quiet notification digests) are the current focus. M3 customization is not represented as complete. Debug and release builds are supported: release runs R8 minification and resource shrinking, and signing reads an optional gitignored `keystore.properties` (see `keystore.properties.example`). Without it, `assembleRelease` produces an unsigned artifact.
 
 ## Features
 
@@ -39,7 +39,7 @@ macOS or Linux:
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Generated APKs and local SDK configuration are intentionally excluded from Git; clone the source and build your own package. To use Scramble as the home app, select it in Android's default Home app settings. Quiet mode requires enabling notification access in Android Settings and opting in to apps from Scramble settings.
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. For a release artifact, run `.\gradlew.bat :app:assembleRelease` (add the release keystore per `keystore.properties.example` to sign it). Generated APKs and local SDK configuration are intentionally excluded from Git; clone the source and build your own package. To use Scramble as the home app, select it in Android's default Home app settings. Quiet mode requires enabling notification access in Android Settings and opting in to apps from Scramble settings.
 
 ## Tests
 

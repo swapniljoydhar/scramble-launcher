@@ -151,7 +151,7 @@ class HomeViewModel(
 
         // 1. Prune hidden packages for apps that are no longer installed.
         val installed = apps.mapTo(mutableSetOf()) { it.packageName }
-        val retainedHidden = hidden.intersect(installed)
+        val retainedHidden = retainInstalledHiddenPackages(hidden, installed)
         if (retainedHidden != hidden) {
             hidden = retainedHidden
             _hiddenPackages.value = retainedHidden
@@ -232,7 +232,7 @@ class HomeViewModel(
         overrides: Map<String, Placement>,
         generated: List<Placement>
     ) {
-        val homeApps = apps.filterNot { it.packageName in hidden }
+        val homeApps = visibleHomeApps(apps, hidden)
         val visibleAnchorCount = anchors.count { it.packageName !in hidden }
         val appPageCount = if (visibleAnchorCount == 0) 1 else
             1 + ((homeApps.size - visibleAnchorCount).coerceAtLeast(0) + 19) / 20
