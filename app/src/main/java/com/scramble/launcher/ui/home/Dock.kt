@@ -1,6 +1,5 @@
 package com.scramble.launcher.ui.home
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,9 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -33,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.domain.model.AppInfo
+import com.scramble.launcher.ui.components.GlyphDrawer
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleShapes
 import com.scramble.launcher.ui.theme.SquircleShape
@@ -108,7 +106,7 @@ fun Dock(
                     .clickable(onClick = onOpenDrawer),
                 contentAlignment = Alignment.Center
             ) {
-                DrawerGlyph(
+                GlyphDrawer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
@@ -161,22 +159,4 @@ private fun DockIcon(
     }
 }
 
-/** The 3×3 drawer mark, drawn — no icon-library dependency. */
-@Composable
-private fun DrawerGlyph(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val side = size.minDimension
-        val margin = side * 0.14f
-        val step = (side - 2 * margin) / 2
-        val radius = side * 0.105f
-        for (row in 0..2) {
-            for (col in 0..2) {
-                drawCircle(
-                    color = color,
-                    radius = radius,
-                    center = Offset(margin + col * step, margin + row * step)
-                )
-            }
-        }
-    }
-}
+

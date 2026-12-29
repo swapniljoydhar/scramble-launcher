@@ -1,0 +1,162 @@
+package com.scramble.launcher.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+
+/**
+ * Scramble's own glyph family, drawn with Canvas — one stroke weight, one size scale,
+ * tinted by the caller's text role. These replace the handful of extended-only Material
+ * icons the app used (drawer grid, widgets, wallpaper, tune, pan), which lets the build
+ * drop material-icons-extended entirely.
+ */
+
+private fun stroke(side: Float) = Stroke(
+    width = side * 0.075f,
+    cap = StrokeCap.Round,
+    join = StrokeJoin.Round
+)
+
+/** The 3×3 drawer mark — nine dots. */
+@Composable
+fun GlyphDrawer(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val margin = side * 0.16f
+        val step = (side - 2 * margin) / 2
+        val radius = side * 0.10f
+        for (row in 0..2) {
+            for (col in 0..2) {
+                drawCircle(color = color, radius = radius, center = Offset(margin + col * step, margin + row * step))
+            }
+        }
+    }
+}
+
+/** Widget mark — three rounded squares plus a smaller offset one being placed. */
+@Composable
+fun GlyphWidgets(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val big = side * 0.30f
+        val small = side * 0.20f
+        val left = side * 0.13f
+        val right = left + big + side * 0.11f
+        val top = side * 0.13f
+        val bottom = top + big + side * 0.11f
+        drawRoundRect(color = color, topLeft = Offset(left, top), size = androidx.compose.ui.geometry.Size(big, big), cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.06f, side * 0.06f), style = s)
+        drawRoundRect(color = color, topLeft = Offset(left, bottom), size = androidx.compose.ui.geometry.Size(big, big), cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.06f, side * 0.06f), style = s)
+        drawRoundRect(color = color, topLeft = Offset(right, bottom), size = androidx.compose.ui.geometry.Size(big, big), cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.06f, side * 0.06f), style = s)
+        // The smaller square tucks into the top-right slot, slightly inward: "being placed".
+        drawRoundRect(color = color, topLeft = Offset(right + (big - small) / 2, top + (big - small) / 2), size = androidx.compose.ui.geometry.Size(small, small), cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.05f, side * 0.05f), style = s)
+    }
+}
+
+/** Wallpaper mark — a frame with a ridge line and a sun. */
+@Composable
+fun GlyphWallpaper(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val inset = side * 0.10f
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(inset, inset),
+            size = androidx.compose.ui.geometry.Size(side - 2 * inset, side - 2 * inset),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.16f, side * 0.16f),
+            style = s
+        )
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(inset + side * 0.08f, side * 0.70f)
+            lineTo(side * 0.40f, side * 0.42f)
+            lineTo(side * 0.55f, side * 0.56f)
+            lineTo(side * 0.68f, side * 0.44f)
+            lineTo(side - inset - side * 0.06f, side * 0.70f)
+        }
+        drawPath(path = path, color = color, style = s)
+        drawCircle(color = color, radius = side * 0.07f, center = Offset(side * 0.68f, side * 0.30f), style = s)
+    }
+}
+
+/** Tune mark — three slider lines with knobs at different positions. */
+@Composable
+fun GlyphSlider(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val knobRadius = side * 0.105f
+        val lines = listOf(
+            Triple(side * 0.28f, 0.34f, side * 0.10f),
+            Triple(side * 0.50f, 0.66f, side * 0.10f),
+            Triple(side * 0.72f, 0.46f, side * 0.10f)
+        )
+        lines.forEach { (y, knobX, _) ->
+            drawLine(color = color, start = Offset(side * 0.14f, y), end = Offset(side * 0.86f, y), strokeWidth = s.width, cap = StrokeCap.Round)
+        }
+        // Knobs: filled discs with a ring so they read on any background.
+        lines.forEach { (y, knobX, _) ->
+            drawCircle(color = color, radius = knobRadius, center = Offset(knobX, y))
+        }
+    }
+}
+
+/** Chevron mark — points right; rotate 180° for back navigation, ±90° for reorder. */
+@Composable
+fun GlyphChevron(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(side * 0.40f, side * 0.22f)
+            lineTo(side * 0.62f, side * 0.50f)
+            lineTo(side * 0.40f, side * 0.78f)
+        }
+        drawPath(path = path, color = color, style = s)
+    }
+}
+
+/** Eye-with-slash mark — "hide from home". */
+@Composable
+fun GlyphEyeOff(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val cx = side * 0.5f
+        val cy = side * 0.5f
+        val eye = androidx.compose.ui.graphics.Path().apply {
+            moveTo(side * 0.12f, cy)
+            quadraticTo(cx, side * 0.18f, side * 0.88f, cy)
+            quadraticTo(cx, side * 0.82f, side * 0.12f, cy)
+        }
+        drawPath(path = eye, color = color, style = s)
+        drawCircle(color = color, radius = side * 0.10f, center = Offset(cx, cy), style = s)
+        drawLine(
+            color = color,
+            start = Offset(side * 0.16f, side * 0.84f),
+            end = Offset(side * 0.84f, side * 0.16f),
+            strokeWidth = s.width,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+/** Swipe mark — a direction arrow with a trail dot. Mirror horizontally for left-handed. */
+@Composable
+fun GlyphSwipe(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val y = side * 0.5f
+        drawLine(color = color, start = Offset(side * 0.20f, y), end = Offset(side * 0.78f, y), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(side * 0.78f, y), end = Offset(side * 0.60f, side * 0.32f), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(side * 0.78f, y), end = Offset(side * 0.60f, side * 0.68f), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawCircle(color = color, radius = side * 0.06f, center = Offset(side * 0.16f, y))
+    }
+}

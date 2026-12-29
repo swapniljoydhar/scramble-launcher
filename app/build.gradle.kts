@@ -104,9 +104,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Material Icons — extended stays until the redesign's curated icon set lands (see toml note)
+    // Material Icons — core set only; the drawn glyph family (ui/components/DrawnGlyphs)
+    // covers everything extended used to provide.
     implementation(libs.androidx.compose.material.icons.core)
-    implementation(libs.androidx.compose.material.icons.extended)
 
     // Lifecycle & ViewModel
     implementation(libs.androidx.lifecycle.viewmodel.compose)

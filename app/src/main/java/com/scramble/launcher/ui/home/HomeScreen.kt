@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
@@ -37,9 +38,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Wallpaper
-import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +65,9 @@ import com.scramble.launcher.domain.geometry.rememberScreenMetrics
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.domain.model.HomeFolder
+import com.scramble.launcher.ui.components.GlyphSlider
+import com.scramble.launcher.ui.components.GlyphWallpaper
+import com.scramble.launcher.ui.components.GlyphWidgets
 import com.scramble.launcher.ui.drawer.AppDrawer
 import com.scramble.launcher.ui.folder.FolderScreen
 import com.scramble.launcher.ui.gate.GateBottomSheet
@@ -121,6 +123,9 @@ fun HomeScreen(
     // Screen metrics feed the placement pipeline in the view model.
     val screenMetrics = rememberScreenMetrics(state.handedness)
     LaunchedEffect(screenMetrics) { viewModel.onScreenMetrics(screenMetrics) }
+
+    // Drawer scroll position survives close/reopen (hoisted so it outlives the overlay).
+    val drawerScrollState = rememberLazyListState()
 
     // Bar icon contrast: theme-aware over opaque surfaces; over the wallpaper it keeps the
     // launcher convention of light icons.
@@ -277,14 +282,28 @@ fun HomeScreen(
             HomeHeaderBar(
                 showClock = pagerState.currentPage == 0,
                 actions = {
-                    QuickActionIcon(Icons.Filled.Wallpaper, "Change wallpaper") {
+                    val glyphTint = MaterialTheme.colorScheme.onSurfaceVariant
+                    QuickActionIcon(contentDescription = "Change wallpaper", onClick = {
                         runCatching { context.startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) }
+                    }) {
+                        GlyphWallpaper(glyphTint, Modifier.size(20.dp))
                     }
-                    QuickActionIcon(Icons.Filled.Widgets, "Add widget") { showWidgetPicker = true }
-                    QuickActionIcon(Icons.Filled.Settings, "System settings") {
+                    QuickActionIcon(contentDescription = "Add widget", onClick = { showWidgetPicker = true }) {
+                        GlyphWidgets(glyphTint, Modifier.size(20.dp))
+                    }
+                    QuickActionIcon(contentDescription = "System settings", onClick = {
                         runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = null,
+                            tint = glyphTint,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                    QuickActionIcon(Icons.Filled.Tune, "Launcher settings") { showSettings = true }
+                    QuickActionIcon(contentDescription = "Launcher settings", onClick = { showSettings = true }) {
+                        GlyphSlider(glyphTint, Modifier.size(20.dp))
+                    }
                 }
             )
 
@@ -388,7 +407,8 @@ fun HomeScreen(
                     launchOrGate(it)
                 },
                 onAppLongClick = { longPressApp = it },
-                onDismiss = { showDrawer = false }
+                onDismiss = { showDrawer = false },
+                scrollState = drawerScrollState
             )
         }
 

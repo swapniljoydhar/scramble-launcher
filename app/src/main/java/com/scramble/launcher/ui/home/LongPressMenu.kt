@@ -13,8 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +23,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.domain.model.AppInfo
+import com.scramble.launcher.ui.components.GlyphEyeOff
+import com.scramble.launcher.ui.components.GlyphWidgets
 import com.scramble.launcher.ui.components.ScrambleSheet
 import com.scramble.launcher.ui.components.SheetRow
 import com.scramble.launcher.ui.theme.ScrambleShapes
@@ -78,30 +79,36 @@ fun LongPressMenu(
             )
 
             Column(modifier = Modifier.padding(horizontal = 8.dp)) {
+                val variant = MaterialTheme.colorScheme.onSurfaceVariant
+                val danger = MaterialTheme.colorScheme.error
                 SheetRow(
-                    icon = Icons.Filled.Widgets,
                     label = "Add widget",
                     description = "Place this app's widget on the home screen",
                     onClick = onAddWidget
-                )
+                ) {
+                    GlyphWidgets(variant, Modifier.size(22.dp))
+                }
                 SheetRow(
-                    icon = Icons.Filled.Info,
                     label = "App info",
                     description = "Open it in Android settings",
                     onClick = onAppInfo
-                )
+                ) {
+                    Icon(Icons.Filled.Info, contentDescription = null, tint = variant, modifier = Modifier.size(22.dp))
+                }
                 SheetRow(
-                    icon = Icons.Filled.VisibilityOff,
                     label = actionLabel,
                     onClick = onRemoveOrHide
-                )
+                ) {
+                    GlyphEyeOff(variant, Modifier.size(22.dp))
+                }
                 SheetRow(
-                    icon = Icons.Filled.Delete,
                     label = "Uninstall",
                     description = "Android will ask before removing",
                     danger = true,
                     onClick = onUninstall
-                )
+                ) {
+                    Icon(Icons.Filled.Delete, contentDescription = null, tint = danger, modifier = Modifier.size(22.dp))
+                }
             }
         }
     }

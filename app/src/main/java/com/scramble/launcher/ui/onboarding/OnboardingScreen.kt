@@ -18,7 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.ui.graphics.graphicsLayer
+import com.scramble.launcher.ui.components.GlyphSwipe
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -142,13 +143,13 @@ fun HandednessOption(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = if (handedness == Handedness.LEFT)
-                    Icons.Filled.PanTool
-                else
-                    Icons.Filled.PanTool,
-                contentDescription = handedness.name,
-                modifier = Modifier.size(48.dp)
+            // The old build drew the same stock icon for both branches of this if;
+            // the drawn swipe mark actually mirrors for left-handed use.
+            GlyphSwipe(
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(44.dp)
+                    .graphicsLayer { if (handedness == Handedness.LEFT) scaleX = -1f }
             )
             Text(
                 text = if (handedness == Handedness.LEFT) "Left-handed" else "Right-handed",
