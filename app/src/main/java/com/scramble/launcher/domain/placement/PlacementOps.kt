@@ -84,7 +84,11 @@ object PlacementOps {
         folders.filter { it.id != folder.id }.forEach { other ->
             occupiedByPage.getOrPut(other.page) { mutableSetOf() }.add(other.cellIndex())
         }
-        var nextPage = maxOf(1, folder.page)
+        // Members return to the folder's own page — page 0 included — and only spill
+        // forward when it is full. The old scan started at max(1, page), so deleting a
+        // folder on the first page sent its members to a later page; anchors got
+        // stranded there, and preserveAnchorPositions then kept them stranded forever.
+        var nextPage = folder.page.coerceAtLeast(0)
         return memberPackages.map { packageName ->
             while ((occupiedByPage[nextPage]?.size ?: 0) >= CELLS_PER_PAGE) nextPage++
             val occupied = occupiedByPage.getOrPut(nextPage) { mutableSetOf() }
@@ -168,6 +172,47 @@ object PlacementOps {
             occupied += cell
             placement.copy(page = page, row = cell / GRID_COLS, col = cell % GRID_COLS)
         }
+    }
+
+    /**
+     * Re-pin anchor apps that ended up on the wrong page back to the anchor page (page 0),
+     * taking the first free cells in anchor order. The product promise is "anchors stay on
+     * this page"; folder deletion used to strand them on later pages, and any future edit
+     * path that does the same is repaired here. Anchors keep their zone. A stranded anchor
+     * is left untouched only when page 0 has no free cell left.
+     */
+    fun repinStrandedAnchors(
+        placements: List<Placement>,
+        folders: List<HomeFolder>,
+        anchorPackagesInOrder: List<String>,
+        sessionSeed: Long
+    ): List<Placement> {
+        val anchorSet = anchorPackagesInOrder.toSet()
+        val stranded = placements
+            .filter { it.packageName in anchorSet && it.page != 0 }
+            .mapTo(mutableSetOf()) { it.packageName }
+        if (stranded.isEmpty()) return placements
+        val occupied = mutableSetOf<Int>()
+        placements.filter { it.page == 0 && it.packageName !in stranded }
+            .forEach { occupied += it.cellIndex() }
+        folders.filter { it.page == 0 }.forEach { occupied += it.cellIndex() }
+        val rePinned = mutableMapOf<String, Placement>()
+        var next = 0
+        for (pkg in anchorPackagesInOrder) {
+            if (pkg !in stranded) continue
+            while (occupied.contains(next)) next++
+            if (next >= CELLS_PER_PAGE) break // page 0 full: leave this one untouched
+            occupied += next
+            val previous = placements.first { it.packageName == pkg }
+            rePinned[pkg] = previous.copy(
+                page = 0,
+                row = next / GRID_COLS,
+                col = next % GRID_COLS,
+                sessionSeed = sessionSeed
+            )
+        }
+        if (rePinned.isEmpty()) return placements
+        return placements.map { rePinned[it.packageName] ?: it }
     }
 
     /**

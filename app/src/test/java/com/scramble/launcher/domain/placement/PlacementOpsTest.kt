@@ -118,6 +118,29 @@ class PlacementOpsTest {
     }
 
     @Test
+    fun releaseFolderMembersReturnToPageZero() {
+        // The regression test: a folder on the FIRST page (page 0) must release its
+        // members back onto page 0. The old scan started at max(1, page), which sent
+        // them to a later page and stranded anchors there permanently.
+        val f = folder(id = "f1", page = 0, row = 0, col = 1, pkgs = listOf("a", "b"))
+        val a = placement("a", page = 0, row = 0, col = 0, zone = Zone.HOT)
+        val b = placement("b", page = 0, row = 0, col = 1, zone = Zone.HOT)
+        val other = placement("other", page = 0, row = 4, col = 0)
+        val released = PlacementOps.releaseFolderMembers(
+            listOf(a, b, other), listOf(f), f, listOf("a", "b"), sessionSeed = 7L
+        )
+        // Page 0's members rows and the deleted folder's cell are free: a -> cell 0,
+        // b -> cell 1, both keeping their HOT anchor zone. "other" is untouched.
+        assertEquals(
+            listOf(
+                placement("a", page = 0, row = 0, col = 0, zone = Zone.HOT, seed = 7L),
+                placement("b", page = 0, row = 0, col = 1, zone = Zone.HOT, seed = 7L)
+            ),
+            released
+        )
+    }
+
+    @Test
     fun releaseFolderMembersSkipFullPages() {
         val f = folder(id = "f1", page = 1, row = 0, col = 0, pkgs = listOf("a"))
         // Page 1 is completely filled with non-member apps, so the member must spill to page 2.
@@ -140,6 +163,38 @@ class PlacementOpsTest {
         )
         // Cells 0 (a non-member app) and 1 (folder g) are taken; the member claims cell 2.
         assertEquals(placement("a", page = 1, row = 0, col = 2, seed = 1L), released.single())
+    }
+
+    // --- repinStrandedAnchors ---
+
+    @Test
+    fun repinStrandedAnchorsMoveThemToFirstFreeCellsOnPageZero() {
+        val strandedA = placement("a", page = 6, row = 0, col = 0, zone = Zone.HOT)
+        val strandedB = placement("b", page = 6, row = 0, col = 1, zone = Zone.HOT)
+        val other = placement("other", page = 0, row = 0, col = 0)
+        val folder = folder(id = "f1", page = 0, row = 4, col = 3, pkgs = listOf("x"))
+        val result = PlacementOps.repinStrandedAnchors(
+            listOf(other, strandedA, strandedB), listOf(folder), listOf("a", "b"), sessionSeed = 11L
+        )
+        // Page 0: cell 0 is "other", cell 19 is the folder -> a takes 1, b takes 2, zones kept.
+        assertEquals(
+            placement("a", page = 0, row = 0, col = 1, zone = Zone.HOT, seed = 11L),
+            result.first { it.packageName == "a" }
+        )
+        assertEquals(
+            placement("b", page = 0, row = 0, col = 2, zone = Zone.HOT, seed = 11L),
+            result.first { it.packageName == "b" }
+        )
+        assertEquals(other, result.first { it.packageName == "other" })
+    }
+
+    @Test
+    fun repinStrandedAnchorsNoOpWhenAnchorsAlreadyOnPageZero() {
+        val a = placement("a", page = 0, row = 0, col = 0, zone = Zone.HOT)
+        val result = PlacementOps.repinStrandedAnchors(
+            listOf(a), emptyList(), listOf("a"), sessionSeed = 1L
+        )
+        assertEquals(listOf(a), result)
     }
 
     // --- fillMissingPlacements ---
