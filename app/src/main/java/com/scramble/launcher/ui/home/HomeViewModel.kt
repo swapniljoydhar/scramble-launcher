@@ -80,6 +80,13 @@ class HomeViewModel(
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
+    init {
+        // Settings the header renders must follow their toggles live: the pipeline only
+        // re-assembles on session changes, so a first() there would pin these forever.
+        viewModelScope.launch { prefs.timeUse24h.collect { v -> _state.value = _state.value.copy(timeUse24h = v) } }
+        viewModelScope.launch { prefs.iconSizeDp.collect { s -> _state.value = _state.value.copy(iconSizeDp = s) } }
+    }
+
     private val _saveError = MutableStateFlow<String?>(null)
     val saveError: StateFlow<String?> = _saveError.asStateFlow()
 

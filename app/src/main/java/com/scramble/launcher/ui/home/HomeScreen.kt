@@ -302,36 +302,46 @@ fun HomeScreen(
     // grid has few empty cells, and that made the gesture feel broken). A FAST upward drag
     // (under 400ms) claims the pointer; a still press keeps long-press working, a slow
     // hold never claims, and horizontal pager swipes are untouched.
+    //
+    // The layer only exists while no overlay is open: an always-on layer would claim the
+    // settings page's own upward scrolls (they are also fast upward drags) and freeze it.
     val swipeUpThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+    val overlaysOpen = showSettings || showDrawer || showGate || showFolder ||
+        showWidgetPicker || showLoopBreaker || longPressApp != null
+    val homeGestureModifier = if (overlaysOpen) {
+        Modifier
+    } else {
+        Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val downAt = android.os.SystemClock.uptimeMillis()
+                var totalDy = 0f
+                var claimed = false
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull() ?: break
+                    if (!change.pressed) {
+                        // UP: the gesture is over. End this pass so the NEXT gesture
+                        // starts fresh - a tap's up must not poison downAt, or every
+                        // later swipe-up is judged "too slow" and never claims.
+                        if (claimed) showDrawer = true
+                        break
+                    }
+                    totalDy += change.positionChange().y
+                    if (!claimed) {
+                        val fast = android.os.SystemClock.uptimeMillis() - downAt < 400L
+                        if (totalDy < -swipeUpThresholdPx && fast) claimed = true
+                        else if (totalDy > swipeUpThresholdPx) break // downward: not ours
+                    }
+                    if (claimed) event.changes.forEach { it.consume() }
+                }
+            }
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val downAt = android.os.SystemClock.uptimeMillis()
-                    var totalDy = 0f
-                    var claimed = false
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val change = event.changes.firstOrNull() ?: break
-                        if (!change.pressed) {
-                            // UP: the gesture is over. End this pass so the NEXT gesture
-                            // starts fresh - a tap's up must not poison downAt, or every
-                            // later swipe-up is judged "too slow" and never claims.
-                            if (claimed) showDrawer = true
-                            break
-                        }
-                        totalDy += change.positionChange().y
-                        if (!claimed) {
-                            val fast = android.os.SystemClock.uptimeMillis() - downAt < 400L
-                            if (totalDy < -swipeUpThresholdPx && fast) claimed = true
-                            else if (totalDy > swipeUpThresholdPx) break // downward: not ours
-                        }
-                        if (claimed) event.changes.forEach { it.consume() }
-                    }
-                }
-            }
+            .then(homeGestureModifier)
     ) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             HomeHeaderBar(
