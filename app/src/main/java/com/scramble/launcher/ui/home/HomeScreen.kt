@@ -13,6 +13,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -49,7 +51,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -292,24 +296,41 @@ fun HomeScreen(
         // Home is the root destination; Back has nowhere further to navigate.
     }
 
-    // Swipe up from anywhere on open home space: the drawer. It lives on the root box so
-    // every vertical drag no child claims reaches it - tiles keep their long-press drags,
-    // the pager keeps horizontal swipes, and the bottom strip + edge gesture still work.
+    // Swipe up from anywhere on open home space: the drawer. This lives on the root box's
+    // INITIAL pass - a Main-pass detector never fires when the gesture starts on a tile,
+    // because the tile's long-press detector cancels the movement first (a freshly filled
+    // grid has few empty cells, and that made the gesture feel broken). A FAST upward drag
+    // (under 400ms) claims the pointer; a still press keeps long-press working, a slow
+    // hold never claims, and horizontal pager swipes are untouched.
     val swipeUpThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(swipeUpThresholdPx) {
-                var totalDy = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { totalDy = 0f },
-                    onVerticalDrag = { change, dragAmount ->
-                        totalDy += dragAmount
-                        change.consume()
-                    },
-                    onDragEnd = { if (totalDy < -swipeUpThresholdPx) showDrawer = true },
-                    onDragCancel = { totalDy = 0f }
-                )
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val downAt = android.os.SystemClock.uptimeMillis()
+                    var totalDy = 0f
+                    var claimed = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull() ?: break
+                        if (!change.pressed) {
+                            // UP: the gesture is over. End this pass so the NEXT gesture
+                            // starts fresh - a tap's up must not poison downAt, or every
+                            // later swipe-up is judged "too slow" and never claims.
+                            if (claimed) showDrawer = true
+                            break
+                        }
+                        totalDy += change.positionChange().y
+                        if (!claimed) {
+                            val fast = android.os.SystemClock.uptimeMillis() - downAt < 400L
+                            if (totalDy < -swipeUpThresholdPx && fast) claimed = true
+                            else if (totalDy > swipeUpThresholdPx) break // downward: not ours
+                        }
+                        if (claimed) event.changes.forEach { it.consume() }
+                    }
+                }
             }
     ) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {

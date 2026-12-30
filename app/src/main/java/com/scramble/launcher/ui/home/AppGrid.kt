@@ -44,6 +44,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -80,6 +81,7 @@ private class GridDragState {
     var target by mutableStateOf<HomeGridEntry?>(null)
     var targetEnteredAt by mutableStateOf(0L)
     var adjacentPageDirection by mutableStateOf(0)
+    var gridWidth by mutableStateOf(0f)
     val itemBounds = mutableStateMapOf<String, Rect>()
 
     val isDragging: Boolean get() = draggedApp != null
@@ -143,11 +145,12 @@ fun AppGrid(
         val placement = placementMap[app.packageName] ?: return
         val origin = dragState.itemBounds[cellKey(placement.row, placement.col)] ?: return
         val center = origin.center + dragState.dragOffset
-        val leftEdge = dragState.itemBounds.values.minOfOrNull { it.left }
-        val rightEdge = dragState.itemBounds.values.maxOfOrNull { it.right }
+        // Screen-edge thresholds, NOT min/max of itemBounds: offscreen pager pages
+        // register cell bounds shifted off-window, which poisoned leftEdge with a huge
+        // negative value and made cross-page drags unreachable.
         dragState.adjacentPageDirection = when {
-            leftEdge != null && center.x < leftEdge - PAGE_PEEK_PX -> -1
-            rightEdge != null && center.x > rightEdge + PAGE_PEEK_PX -> 1
+            dragState.gridWidth > 0f && center.x < PAGE_PEEK_PX -> -1
+            center.x > dragState.gridWidth - PAGE_PEEK_PX -> 1
             else -> 0
         }
         val nextTarget = gridEntries.firstOrNull { entry ->
@@ -199,7 +202,9 @@ fun AppGrid(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .onSizeChanged { dragState.gridWidth = it.width.toFloat() }
     ) {
         items(gridEntries, key = { entry ->
             when (entry) {
