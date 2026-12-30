@@ -50,6 +50,7 @@ import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.geometry.SessionManager.SessionMode
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.ui.components.GlyphBellOff
+import com.scramble.launcher.ui.components.GlyphClock
 import com.scramble.launcher.ui.components.GlyphBookmark
 import com.scramble.launcher.ui.components.GlyphChevron
 import com.scramble.launcher.ui.components.GlyphContrast
@@ -337,7 +338,7 @@ fun SettingsScreen(
                     }
                 }
 
-                SettingsGroup(title = "Icons") {
+                SettingsGroup(title = "Display") {
                     val packLabel = installedIconPacks.firstOrNull {
                         it.packageName == state.iconPackPackage
                     }?.label
@@ -360,6 +361,13 @@ fun SettingsScreen(
                         valueRange = 40f..72f,
                         steps = 7,
                         onValueChange = { viewModel.setIconSizeDp(it.toInt()) }
+                    )
+                    SettingsSwitchRow(
+                        title = "24-hour time",
+                        checked = state.timeUse24h,
+                        onCheckedChange = viewModel::setTimeUse24h,
+                        leading = { GlyphClock(chipTint, Modifier.size(18.dp)) },
+                        divider = false
                     )
                 }
 

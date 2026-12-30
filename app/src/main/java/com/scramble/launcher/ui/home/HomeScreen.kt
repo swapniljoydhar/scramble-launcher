@@ -292,10 +292,30 @@ fun HomeScreen(
         // Home is the root destination; Back has nowhere further to navigate.
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Swipe up from anywhere on open home space: the drawer. It lives on the root box so
+    // every vertical drag no child claims reaches it - tiles keep their long-press drags,
+    // the pager keeps horizontal swipes, and the bottom strip + edge gesture still work.
+    val swipeUpThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(swipeUpThresholdPx) {
+                var totalDy = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { totalDy = 0f },
+                    onVerticalDrag = { change, dragAmount ->
+                        totalDy += dragAmount
+                        change.consume()
+                    },
+                    onDragEnd = { if (totalDy < -swipeUpThresholdPx) showDrawer = true },
+                    onDragCancel = { totalDy = 0f }
+                )
+            }
+    ) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             HomeHeaderBar(
                 showClock = pagerState.currentPage == 0,
+                use24h = state.timeUse24h,
                 actions = {
                     val glyphTint = MaterialTheme.colorScheme.onSurfaceVariant
                     QuickActionIcon(description = "Change wallpaper", onClick = {

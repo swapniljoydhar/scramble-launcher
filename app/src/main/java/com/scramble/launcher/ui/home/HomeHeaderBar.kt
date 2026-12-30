@@ -39,7 +39,8 @@ import kotlinx.coroutines.isActive
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-private val ClockFormatter = DateTimeFormatter.ofPattern("HH:mm")
+private val Clock24 = DateTimeFormatter.ofPattern("HH:mm")
+private val Clock12 = DateTimeFormatter.ofPattern("h:mm a")
 
 /**
  * The persistent top bar: greeting over a Sora-Light 24h clock on page 0, quick actions on
@@ -53,6 +54,7 @@ private val ClockFormatter = DateTimeFormatter.ofPattern("HH:mm")
 fun HomeHeaderBar(
     showClock: Boolean,
     modifier: Modifier = Modifier,
+    use24h: Boolean = true,
     actions: @Composable RowScope.() -> Unit
 ) {
     val glass = LocalScrambleGlass.current
@@ -67,7 +69,8 @@ fun HomeHeaderBar(
     val greeting = when (now.hour) {
         in 5..11 -> "Good morning"
         in 12..17 -> "Good afternoon"
-        else -> "Good evening"
+        in 18..21 -> "Good evening"
+        else -> "Good night"
     }
     val barShape = SquircleShape(24.dp)
     // The clock crossfades instead of being swapped in and out of the tree: the column
@@ -106,7 +109,7 @@ fun HomeHeaderBar(
                 modifier = Modifier.alpha(clockAlpha)
             )
             Text(
-                text = now.format(ClockFormatter),
+                text = now.format(if (use24h) Clock24 else Clock12),
                 style = ScrambleClockStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

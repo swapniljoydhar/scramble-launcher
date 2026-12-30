@@ -29,7 +29,8 @@ data class SettingsUiState(
     val quietOptInPackages: Set<String> = emptySet(),
     val iconPack: String = "",
     val iconPackPackage: String = "",
-    val iconSizeDp: Int = 56,
+    val iconSizeDp: Int = 48,
+    val timeUse24h: Boolean = true,
     val stats: Stats = Stats()
 )
 
@@ -92,6 +93,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { prefs.iconPack.collect { p -> _uiState.value = _uiState.value.copy(iconPack = p) } }
         viewModelScope.launch { prefs.iconPackPackage.collect { p -> _uiState.value = _uiState.value.copy(iconPackPackage = p) } }
         viewModelScope.launch { prefs.iconSizeDp.collect { s -> _uiState.value = _uiState.value.copy(iconSizeDp = s) } }
+        viewModelScope.launch { prefs.timeUse24h.collect { v -> _uiState.value = _uiState.value.copy(timeUse24h = v) } }
     }
 
     private fun observeStats() {
@@ -232,5 +234,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val safeSize = size.coerceIn(40, 72)
         _uiState.value = _uiState.value.copy(iconSizeDp = safeSize)
         viewModelScope.launch { prefs.setIconSizeDp(safeSize) }
+    }
+
+    fun setTimeUse24h(use24h: Boolean) {
+        _uiState.value = _uiState.value.copy(timeUse24h = use24h)
+        viewModelScope.launch { prefs.setTimeUse24h(use24h) }
     }
 }

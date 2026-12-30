@@ -49,6 +49,7 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     private val ICON_PACK_KEY = "icon_pack"
     private val ICON_PACK_PACKAGE_KEY = "icon_pack_package"
     private val ICON_SIZE_KEY = "icon_size_dp"
+    private val TIME_24H_KEY = "time_use_24h"
     private val QUIET_OPT_IN_PACKAGES_KEY = "quiet_opt_in_packages"
     private val ONBOARDING_COMPLETED_KEY = "onboarding_completed"
 
@@ -96,8 +97,11 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     val iconPack: Flow<String> = _iconPack
     private val _iconPackPackage = MutableStateFlow(sharedPrefs.getString(ICON_PACK_PACKAGE_KEY, "") ?: "")
     val iconPackPackage: Flow<String> = _iconPackPackage
-    private val _iconSizeDp = MutableStateFlow(sharedPrefs.getInt(ICON_SIZE_KEY, 56).coerceIn(40, 72))
+    private val _iconSizeDp = MutableStateFlow(sharedPrefs.getInt(ICON_SIZE_KEY, 48).coerceIn(40, 72))
     val iconSizeDp: Flow<Int> = _iconSizeDp
+
+    private val _timeUse24h = MutableStateFlow(sharedPrefs.getBoolean(TIME_24H_KEY, true))
+    val timeUse24h: Flow<Boolean> = _timeUse24h
 
     private val _quietOptInPackages = MutableStateFlow(
         json.decodeFromString<List<String>>(sharedPrefs.getString(QUIET_OPT_IN_PACKAGES_KEY, "[]") ?: "[]").toSet()
@@ -168,6 +172,11 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
         val safeSize = size.coerceIn(40, 72)
         sharedPrefs.edit().putInt(ICON_SIZE_KEY, safeSize).apply()
         _iconSizeDp.value = safeSize
+    }
+
+    suspend fun setTimeUse24h(use24h: Boolean) {
+        sharedPrefs.edit().putBoolean(TIME_24H_KEY, use24h).apply()
+        _timeUse24h.value = use24h
     }
 
     suspend fun setQuietOptInPackages(packages: Set<String>) {

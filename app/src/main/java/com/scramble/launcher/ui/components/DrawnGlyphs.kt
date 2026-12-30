@@ -325,3 +325,17 @@ fun GlyphIcons(color: Color, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Clock mark — a ring with hour and minute hands, for the time-format setting. */
+@Composable
+fun GlyphClock(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val cx = side * 0.5f
+        val cy = side * 0.5f
+        drawCircle(color = color, radius = side * 0.36f, center = Offset(cx, cy), style = s)
+        drawLine(color = color, start = Offset(cx, cy), end = Offset(cx, cy - side * 0.22f), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(cx, cy), end = Offset(cx + side * 0.16f, cy + side * 0.10f), strokeWidth = s.width, cap = StrokeCap.Round)
+    }
+}

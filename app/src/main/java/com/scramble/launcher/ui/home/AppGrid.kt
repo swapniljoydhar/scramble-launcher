@@ -111,7 +111,7 @@ fun AppGrid(
     folders: List<HomeFolder> = emptyList(),
     onFolderClick: (HomeFolder) -> Unit = {},
     packagesWithUnread: Set<String> = emptySet(),
-    iconSizeDp: Int = 56,
+    iconSizeDp: Int = 48,
     iconPack: String = "",
     iconPackPackage: String = "",
     modifier: Modifier = Modifier
@@ -193,6 +193,9 @@ fun AppGrid(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(GRID_COLUMNS),
+        // A page is exactly CELLS_PER_PAGE cells - the grid never scrolls, and an active
+        // scrollable would swallow the vertical swipes that open the drawer from anywhere.
+        userScrollEnabled = false,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

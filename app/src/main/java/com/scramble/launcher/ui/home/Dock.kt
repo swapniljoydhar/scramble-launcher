@@ -54,7 +54,11 @@ fun Dock(
 ) {
     val glass = LocalScrambleGlass.current
     val trayShape = SquircleShape(28.dp)
-    val iconSize = ((iconSizeDp * 0.72f).coerceAtMost(40f)).dp
+    // One size for the same icon everywhere: the dock used to render icons at 72% of
+    // the home tile's, so the same app showed in two sizes on one screen. Both now
+    // follow the icon-size setting exactly.
+    val iconSize = iconSizeDp.dp
+    val hitSize = (iconSizeDp + 8).coerceAtLeast(48)
 
     Row(
         modifier = Modifier
@@ -81,7 +85,7 @@ fun Dock(
             apps.take(5).forEach { app ->
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(hitSize.dp)
                         .combinedClickable(
                             onClick = { onAppClick(app) },
                             onLongClick = { onAppLongClick(app) }
