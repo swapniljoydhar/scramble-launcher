@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -25,7 +24,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun rememberAppIcon(app: AppInfo, iconPackPackage: String): ImageBitmap? {
     val context = LocalContext.current
-    val iconPackManager = remember(context) { IconPackManager.getInstance(context) }
     val iconBitmap by produceState<ImageBitmap?>(
         initialValue = null,
         app.packageName,
@@ -33,24 +31,46 @@ fun rememberAppIcon(app: AppInfo, iconPackPackage: String): ImageBitmap? {
         app.isWorkProfile,
         iconPackPackage
     ) {
-        val bitmap = withContext(Dispatchers.IO) {
-            val key = listOf(
-                app.packageName,
-                app.componentName.orEmpty(),
-                app.isWorkProfile.toString(),
-                iconPackPackage,
-                context.resources.displayMetrics.densityDpi.toString()
-            ).joinToString("|")
-            AppIconCache.getOrLoad(key) {
-                val packIcon = if (iconPackPackage.isNotBlank()) {
-                    iconPackManager.loadIcon(iconPackPackage, app.packageName, app.componentName)
-                } else null
-                packIcon ?: loadSystemAppIcon(context, app)
-            }
-        }
-        value = bitmap?.asImageBitmap()
+        value = loadAppIcon(context, app, iconPackPackage)?.asImageBitmap()
     }
     return iconBitmap
+}
+
+/**
+ * The single icon-loading path: cache key, icon-pack preference and system fallback live
+ * here, so the composable above and [prefetchAppIcons] can never drift apart.
+ */
+internal suspend fun loadAppIcon(
+    context: Context,
+    app: AppInfo,
+    iconPackPackage: String
+): Bitmap? = withContext(Dispatchers.IO) {
+    val iconPackManager = IconPackManager.getInstance(context)
+    val key = listOf(
+        app.packageName,
+        app.componentName.orEmpty(),
+        app.isWorkProfile.toString(),
+        iconPackPackage,
+        context.resources.displayMetrics.densityDpi.toString()
+    ).joinToString("|")
+    AppIconCache.getOrLoad(key) {
+        val packIcon = if (iconPackPackage.isNotBlank()) {
+            iconPackManager.loadIcon(iconPackPackage, app.packageName, app.componentName)
+        } else null
+        packIcon ?: loadSystemAppIcon(context, app)
+    }
+}
+
+/**
+ * Warms the cache for a batch of apps off the UI thread. The home screen calls this
+ * shortly after its first frame, so swiping across pages never waits on a bitmap load.
+ */
+internal suspend fun prefetchAppIcons(
+    context: Context,
+    apps: List<AppInfo>,
+    iconPackPackage: String
+) {
+    apps.forEach { app -> runCatching { loadAppIcon(context, app, iconPackPackage) } }
 }
 
 private fun loadSystemAppIcon(context: Context, app: AppInfo): Bitmap? = runCatching {

@@ -1,5 +1,7 @@
 package com.scramble.launcher.ui.home
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleClockStyle
 import com.scramble.launcher.ui.theme.ScrambleGreetingStyle
+import com.scramble.launcher.ui.theme.ScrambleMotion
 import com.scramble.launcher.ui.theme.SquircleShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -66,6 +70,17 @@ fun HomeHeaderBar(
         else -> "Good evening"
     }
     val barShape = SquircleShape(24.dp)
+    // The clock crossfades instead of being swapped in and out of the tree: the column
+    // keeps its space on every page, so crossing the page-0 boundary mid-swipe never
+    // re-layouts the header.
+    val clockAlpha by animateFloatAsState(
+        targetValue = if (showClock) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = ScrambleMotion.scaled(ScrambleMotion.MEDIUM_MS),
+            easing = ScrambleMotion.Easing
+        ),
+        label = "headerClock"
+    )
 
     Row(
         modifier = modifier
@@ -82,25 +97,23 @@ fun HomeHeaderBar(
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (showClock) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = greeting,
-                    style = ScrambleGreetingStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-                Text(
-                    text = now.format(ClockFormatter),
-                    style = ScrambleClockStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-        } else {
-            Spacer(Modifier.weight(1f))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = greeting,
+                style = ScrambleGreetingStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.alpha(clockAlpha)
+            )
+            Text(
+                text = now.format(ClockFormatter),
+                style = ScrambleClockStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.alpha(clockAlpha)
+            )
         }
+        Spacer(Modifier.width(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }

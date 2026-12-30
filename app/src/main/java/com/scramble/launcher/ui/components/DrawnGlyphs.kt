@@ -85,28 +85,6 @@ fun GlyphWallpaper(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Tune mark — three slider lines with knobs at different positions. */
-@Composable
-fun GlyphSlider(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val side = size.minDimension
-        val s = stroke(side)
-        val knobRadius = side * 0.105f
-        val lines = listOf(
-            Triple(side * 0.28f, 0.34f, side * 0.10f),
-            Triple(side * 0.50f, 0.66f, side * 0.10f),
-            Triple(side * 0.72f, 0.46f, side * 0.10f)
-        )
-        lines.forEach { (y, knobX, _) ->
-            drawLine(color = color, start = Offset(side * 0.14f, y), end = Offset(side * 0.86f, y), strokeWidth = s.width, cap = StrokeCap.Round)
-        }
-        // Knobs: filled discs with a ring so they read on any background.
-        lines.forEach { (y, knobX, _) ->
-            drawCircle(color = color, radius = knobRadius, center = Offset(knobX, y))
-        }
-    }
-}
-
 /** Chevron mark — points right; rotate 180° for back navigation, ±90° for reorder. */
 @Composable
 fun GlyphChevron(color: Color, modifier: Modifier = Modifier) {
@@ -158,5 +136,56 @@ fun GlyphSwipe(color: Color, modifier: Modifier = Modifier) {
         drawLine(color = color, start = Offset(side * 0.78f, y), end = Offset(side * 0.60f, side * 0.32f), strokeWidth = s.width, cap = StrokeCap.Round)
         drawLine(color = color, start = Offset(side * 0.78f, y), end = Offset(side * 0.60f, side * 0.68f), strokeWidth = s.width, cap = StrokeCap.Round)
         drawCircle(color = color, radius = side * 0.06f, center = Offset(side * 0.16f, y))
+    }
+}
+
+/**
+ * Gear mark — Scramble's settings button. The one gear in the quick-action row is the
+ * universal "settings" cue; a toothed ring with eight round-capped teeth, drawn in the
+ * family's single stroke weight.
+ */
+@Composable
+fun GlyphGear(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val cx = side * 0.5f
+        val cy = side * 0.5f
+        drawCircle(color = color, radius = side * 0.25f, center = Offset(cx, cy), style = s)
+        val inner = side * 0.30f
+        val outer = side * 0.44f
+        for (i in 0 until 8) {
+            val angle = i * kotlin.math.PI / 4.0
+            val cos = kotlin.math.cos(angle).toFloat()
+            val sin = kotlin.math.sin(angle).toFloat()
+            drawLine(
+                color = color,
+                start = Offset(cx + inner * cos, cy + inner * sin),
+                end = Offset(cx + outer * cos, cy + outer * sin),
+                strokeWidth = s.width * 1.2f,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
+/** External-open mark — a square with an arrow leaving through the top-right corner. */
+@Composable
+fun GlyphExternal(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val inset = side * 0.20f
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(inset, inset),
+            size = androidx.compose.ui.geometry.Size(side - 2 * inset, side - 2 * inset),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.14f, side * 0.14f),
+            style = s
+        )
+        val tip = side * 0.88f
+        drawLine(color = color, start = Offset(side * 0.44f, side * 0.56f), end = Offset(tip, side * 0.12f), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(tip, side * 0.12f), end = Offset(side * 0.62f, side * 0.12f), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(tip, side * 0.12f), end = Offset(tip, side * 0.38f), strokeWidth = s.width, cap = StrokeCap.Round)
     }
 }

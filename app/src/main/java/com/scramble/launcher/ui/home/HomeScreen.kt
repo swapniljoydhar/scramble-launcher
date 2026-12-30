@@ -36,9 +36,6 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,9 +64,11 @@ import com.scramble.launcher.domain.geometry.rememberScreenMetrics
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.domain.model.HomeFolder
-import com.scramble.launcher.ui.components.GlyphSlider
+import com.scramble.launcher.ui.components.GlyphExternal
+import com.scramble.launcher.ui.components.GlyphGear
 import com.scramble.launcher.ui.components.GlyphWallpaper
 import com.scramble.launcher.ui.components.GlyphWidgets
+import com.scramble.launcher.ui.components.prefetchAppIcons
 import com.scramble.launcher.ui.drawer.AppDrawer
 import com.scramble.launcher.ui.folder.FolderScreen
 import com.scramble.launcher.ui.gate.GateBottomSheet
@@ -260,10 +259,24 @@ fun HomeScreen(
     val widgetPageCount = (widgetPages.values.maxOrNull()?.plus(1) ?: 1).coerceAtLeast(1)
     val pageCount = maxOf(state.pageCount, widgetPageCount)
     val pagerState = rememberPagerState(pageCount = { pageCount })
+    // One page per flick, the way every stock launcher trains the muscle: a hard swipe
+    // no longer glides three pages by, which read as slippery and slow. Dots jump pages.
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
-        pagerSnapDistance = PagerSnapDistance.atMost(3)
+        pagerSnapDistance = PagerSnapDistance.atMost(1)
     )
+
+    // Warm the icon cache for the whole grid shortly after the first frame so swiping
+    // never waits on a bitmap load. Deferred and on the IO dispatcher: startup pays
+    // nothing, and by the time a thumb reaches for a swipe every tile is ready.
+    var iconsWarmed by remember { mutableStateOf(false) }
+    LaunchedEffect(state.homeApps, state.dockApps, state.iconPackPackage) {
+        if (!iconsWarmed && state.homeApps.isNotEmpty()) {
+            delay(400)
+            prefetchAppIcons(context, state.homeApps + state.dockApps, state.iconPackPackage)
+            iconsWarmed = true
+        }
+    }
 
     BackHandler(showDrawer) { showDrawer = false }
     BackHandler(showSettings) { showSettings = false }
@@ -293,18 +306,13 @@ fun HomeScreen(
                     QuickActionIcon(description = "Add widget", onClick = { showWidgetPicker = true }) {
                         GlyphWidgets(glyphTint, Modifier.size(20.dp))
                     }
-                    QuickActionIcon(description = "System settings", onClick = {
+                    QuickActionIcon(description = "Open Android system settings", onClick = {
                         runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                     }) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = null,
-                            tint = glyphTint,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        GlyphExternal(glyphTint, Modifier.size(20.dp))
                     }
-                    QuickActionIcon(description = "Launcher settings", onClick = { showSettings = true }) {
-                        GlyphSlider(glyphTint, Modifier.size(20.dp))
+                    QuickActionIcon(description = "Scramble settings", onClick = { showSettings = true }) {
+                        GlyphGear(glyphTint, Modifier.size(20.dp))
                     }
                 }
             )
