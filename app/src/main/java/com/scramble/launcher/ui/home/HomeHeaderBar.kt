@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleClockStyle
@@ -33,12 +36,14 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 private val ClockFormatter = DateTimeFormatter.ofPattern("HH:mm")
-private val DateFormatter = DateTimeFormatter.ofPattern("EEE d MMM")
 
 /**
- * The persistent top bar: the landing moment on page 0 (greeting + date over a Sora-Light
- * clock) and the quick-action controls on every page, so their position never jumps.
- * One glass squircle — the same material as the tiles.
+ * The persistent top bar: greeting over a Sora-Light 24h clock on page 0, quick actions on
+ * every page. Fixed height, so swiping between pages never shifts the grid. One glass
+ * squircle — the same material as the tiles.
+ *
+ * The old build crammed a date line into the bar and it wrapped to two lines on narrow
+ * phones; the clock is the hero and the date added nothing the status bar doesn't say.
  */
 @Composable
 fun HomeHeaderBar(
@@ -65,6 +70,7 @@ fun HomeHeaderBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .height(88.dp)
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .background(
                 Brush.verticalGradient(
@@ -73,20 +79,22 @@ fun HomeHeaderBar(
                 barShape
             )
             .border(1.dp, glass.hairline, barShape)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (showClock) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "$greeting · ${now.format(DateFormatter)}",
+                    text = greeting,
                     style = ScrambleGreetingStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
                 Text(
                     text = now.format(ClockFormatter),
                     style = ScrambleClockStyle,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -97,16 +105,21 @@ fun HomeHeaderBar(
     }
 }
 
-/** One 40dp quick-action button inside the header bar. The icon slot accepts drawn glyphs. */
+/**
+ * One 40dp quick-action button inside the header bar. The description rides on the
+ * button's semantics — the drawn glyphs carry none of their own.
+ */
 @Composable
 fun QuickActionIcon(
-    contentDescription: String,
+    description: String,
     onClick: () -> Unit,
     icon: @Composable () -> Unit
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier
+            .size(40.dp)
+            .semantics { contentDescription = description }
     ) {
         icon()
     }

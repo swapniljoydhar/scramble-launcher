@@ -55,6 +55,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -283,15 +285,15 @@ fun HomeScreen(
                 showClock = pagerState.currentPage == 0,
                 actions = {
                     val glyphTint = MaterialTheme.colorScheme.onSurfaceVariant
-                    QuickActionIcon(contentDescription = "Change wallpaper", onClick = {
+                    QuickActionIcon(description = "Change wallpaper", onClick = {
                         runCatching { context.startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) }
                     }) {
                         GlyphWallpaper(glyphTint, Modifier.size(20.dp))
                     }
-                    QuickActionIcon(contentDescription = "Add widget", onClick = { showWidgetPicker = true }) {
+                    QuickActionIcon(description = "Add widget", onClick = { showWidgetPicker = true }) {
                         GlyphWidgets(glyphTint, Modifier.size(20.dp))
                     }
-                    QuickActionIcon(contentDescription = "System settings", onClick = {
+                    QuickActionIcon(description = "System settings", onClick = {
                         runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                     }) {
                         Icon(
@@ -301,7 +303,7 @@ fun HomeScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    QuickActionIcon(contentDescription = "Launcher settings", onClick = { showSettings = true }) {
+                    QuickActionIcon(description = "Launcher settings", onClick = { showSettings = true }) {
                         GlyphSlider(glyphTint, Modifier.size(20.dp))
                     }
                 }
@@ -582,6 +584,7 @@ private fun PageDots(pageCount: Int, currentPage: Int, onPageClick: (Int) -> Uni
             Box(
                 modifier = Modifier
                     .size(24.dp)
+                    .semantics { contentDescription = "Page ${page + 1} of $pageCount" }
                     .clickable { onPageClick(page) },
                 contentAlignment = Alignment.Center
             ) {
