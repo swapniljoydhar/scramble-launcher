@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -325,6 +326,12 @@ fun SettingsScreen(
                 val quietEligibleApps = state.apps.filter { app ->
                     app.frictionDial in setOf(AppDial.ASK, AppDial.MAZE) && !isMessagingApp(app)
                 }
+                // The Maximum-friction preset makes every non-anchor app eligible, and the
+                // settings body is one eager scroll — 100+ icon rows jank the whole screen.
+                // Show 24 and let the user opt into the full wall; every row stays reachable.
+                var quietExpanded by remember { mutableStateOf(false) }
+                val quietVisible =
+                    if (quietExpanded) quietEligibleApps else quietEligibleApps.take(24)
                 SettingsSection(
                     title = "Quiet opt-in",
                     description = "Per app — seeded from your Ask and Maze apps."
@@ -336,7 +343,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        quietEligibleApps.forEach { app ->
+                        quietVisible.forEach { app ->
                             AppQuietRow(
                                 app = app,
                                 iconPack = state.iconPack,
@@ -346,6 +353,18 @@ fun SettingsScreen(
                                     viewModel.setQuietOptIn(app.packageName, optedIn)
                                 }
                             )
+                        }
+                        if (quietEligibleApps.size > 24) {
+                            TextButton(
+                                onClick = { quietExpanded = !quietExpanded },
+                                modifier = Modifier.padding(top = 4.dp)
+                            ) {
+                                Text(
+                                    text = if (quietExpanded) "Show fewer"
+                                    else "Show all ${quietEligibleApps.size} apps",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
                         }
                     }
                 }

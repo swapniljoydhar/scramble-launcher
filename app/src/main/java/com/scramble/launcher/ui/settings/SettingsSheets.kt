@@ -3,11 +3,14 @@ package com.scramble.launcher.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -135,15 +138,16 @@ fun FrictionSheet(
             when {
                 apps.isEmpty() -> EmptySheetText("Loading launchable apps…")
                 visibleApps.isEmpty() -> EmptySheetText("No matching apps")
-                else -> Column(
+                // Lazy: 105 eager AppDialRows (icon + four buttons each) composed at once
+                // made the sheet open jank; only the visible window is composed now.
+                else -> LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 460.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .heightIn(max = 460.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    visibleApps.forEach { app ->
+                    items(visibleApps) { app ->
                         AppDialRow(
                             app = app,
                             currentDial = dials[app.packageName] ?: AppDial.MOVE,
@@ -181,15 +185,14 @@ fun AnchorPickerSheet(
             if (filteredApps.isEmpty()) {
                 EmptySheetText(if (availableApps.isEmpty()) "Loading apps…" else "No matching apps")
             } else {
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 460.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp),
+                        .heightIn(max = 460.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    filteredApps.forEach { app ->
+                    items(filteredApps) { app ->
                         SelectRow(
                             label = app.label,
                             selected = false,
@@ -224,15 +227,14 @@ fun DockPickerSheet(
             if (apps.isEmpty()) {
                 EmptySheetText("Loading installed apps…")
             } else {
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 460.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .heightIn(max = 460.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    apps.forEach { app ->
+                    items(apps) { app ->
                         val selected = app.packageName in dockApps
                         val canSelect = selected || dockApps.size < 5
                         Row(
