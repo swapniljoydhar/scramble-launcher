@@ -189,3 +189,139 @@ fun GlyphExternal(color: Color, modifier: Modifier = Modifier) {
         drawLine(color = color, start = Offset(tip, side * 0.12f), end = Offset(tip, side * 0.38f), strokeWidth = s.width, cap = StrokeCap.Round)
     }
 }
+
+/** Bookmark ribbon — the anchor mark: a pinned app's signature on its tile. */
+@Composable
+fun GlyphBookmark(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(side * 0.30f, side * 0.14f)
+            lineTo(side * 0.70f, side * 0.14f)
+            lineTo(side * 0.70f, side * 0.86f)
+            lineTo(side * 0.50f, side * 0.68f)
+            lineTo(side * 0.30f, side * 0.86f)
+            close()
+        }
+        drawPath(path = path, color = color, style = s)
+    }
+}
+
+/** Dock mark — three app squares resting on the dock shelf. */
+@Composable
+fun GlyphDock(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val sq = side * 0.17f
+        val gap = side * 0.115f
+        val left = (side - (3 * sq + 2 * gap)) / 2
+        val top = side * 0.22f
+        for (i in 0 until 3) {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(left + i * (sq + gap), top),
+                size = androidx.compose.ui.geometry.Size(sq, sq),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.05f, side * 0.05f),
+                style = s
+            )
+        }
+        drawLine(
+            color = color,
+            start = Offset(side * 0.16f, side * 0.74f),
+            end = Offset(side * 0.84f, side * 0.74f),
+            strokeWidth = s.width,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+/** Pause mark — two filled bars: the pause Scramble puts in front of apps. */
+@Composable
+fun GlyphPause(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val barW = side * 0.13f
+        val barH = side * 0.56f
+        val top = (side - barH) / 2
+        val radius = androidx.compose.ui.geometry.CornerRadius(barW / 2, barW / 2)
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(side * 0.27f, top),
+            size = androidx.compose.ui.geometry.Size(barW, barH),
+            cornerRadius = radius
+        )
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(side * 0.60f, top),
+            size = androidx.compose.ui.geometry.Size(barW, barH),
+            cornerRadius = radius
+        )
+    }
+}
+
+/** Contrast mark — a ring with its left half filled: dimming, in one glyph. */
+@Composable
+fun GlyphContrast(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val cx = side * 0.5f
+        val cy = side * 0.5f
+        val r = side * 0.34f
+        drawArc(
+            color = color,
+            startAngle = 90f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(cx - r, cy - r),
+            size = androidx.compose.ui.geometry.Size(r * 2, r * 2)
+        )
+        drawCircle(color = color, radius = r, center = Offset(cx, cy), style = s)
+    }
+}
+
+/** Bell with a slash — quiet mode: notifications held, not lost. */
+@Composable
+fun GlyphBellOff(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val bell = androidx.compose.ui.graphics.Path().apply {
+            moveTo(side * 0.26f, side * 0.62f)
+            quadraticTo(side * 0.26f, side * 0.20f, side * 0.50f, side * 0.20f)
+            quadraticTo(side * 0.74f, side * 0.20f, side * 0.74f, side * 0.62f)
+        }
+        drawPath(path = bell, color = color, style = s)
+        drawLine(color = color, start = Offset(side * 0.18f, side * 0.62f), end = Offset(side * 0.82f, side * 0.62f), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(side * 0.42f, side * 0.76f), end = Offset(side * 0.58f, side * 0.76f), strokeWidth = s.width, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(side * 0.16f, side * 0.88f), end = Offset(side * 0.84f, side * 0.12f), strokeWidth = s.width, cap = StrokeCap.Round)
+    }
+}
+
+/** Icon-grid mark — four rounded squares: icon shapes and packs. */
+@Composable
+fun GlyphIcons(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val side = size.minDimension
+        val s = stroke(side)
+        val sq = side * 0.27f
+        val radius = androidx.compose.ui.geometry.CornerRadius(side * 0.07f, side * 0.07f)
+        val positions = listOf(
+            Offset(side * 0.16f, side * 0.16f),
+            Offset(side * 0.57f, side * 0.16f),
+            Offset(side * 0.16f, side * 0.57f),
+            Offset(side * 0.57f, side * 0.57f)
+        )
+        positions.forEach { p ->
+            drawRoundRect(
+                color = color,
+                topLeft = p,
+                size = androidx.compose.ui.geometry.Size(sq, sq),
+                cornerRadius = radius,
+                style = s
+            )
+        }
+    }
+}

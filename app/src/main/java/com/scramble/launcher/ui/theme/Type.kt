@@ -51,10 +51,3 @@ val ScrambleGreetingStyle = TextStyle(
     lineHeight = 20.sp,
     letterSpacing = 0.1.sp
 )
-
-val ScrambleSectionTitleStyle = TextStyle(
-    fontFamily = Sora,
-    fontWeight = FontWeight.Medium,
-    fontSize = 16.sp,
-    lineHeight = 22.sp
-)

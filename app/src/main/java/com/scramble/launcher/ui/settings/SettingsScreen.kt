@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,14 +49,21 @@ import com.scramble.launcher.data.icons.IconPackManager
 import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.geometry.SessionManager.SessionMode
 import com.scramble.launcher.domain.model.AppDial
+import com.scramble.launcher.ui.components.GlyphBellOff
+import com.scramble.launcher.ui.components.GlyphBookmark
 import com.scramble.launcher.ui.components.GlyphChevron
+import com.scramble.launcher.ui.components.GlyphContrast
+import com.scramble.launcher.ui.components.GlyphDock
+import com.scramble.launcher.ui.components.GlyphIcons
+import com.scramble.launcher.ui.components.GlyphPause
+import com.scramble.launcher.ui.components.GlyphSwipe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Settings as a calm table of contents: sections are title + quiet description + hairline,
- * every control is a row, and every picker opens as a ScrambleSheet. No card boxes, no
- * stock dialogs, no jargon.
+ * Settings as an iOS-style table: one title, grouped squircle cards, plain-language rows,
+ * and every picker opening as a ScrambleSheet. Jargon lives in the group footers, next to
+ * the row that needs explaining — "Pauses" carries the dial legend, "Reshuffle" says when.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +73,7 @@ fun SettingsScreen(
 ) {
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val appContext = LocalContext.current
+    val chipTint = MaterialTheme.colorScheme.onSurfaceVariant
     var hasDigestPermission by remember {
         mutableStateOf(
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -133,33 +140,20 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Tune your home screen",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Keep essentials close. Put a pause in front of the apps that pull you back.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
+                    modifier = Modifier.padding(bottom = 18.dp)
                 )
 
-                SettingsSection(
-                    title = "App friction",
-                    description = "Choose which apps stay easy to open and which ask you to pause."
+                SettingsGroup(
+                    title = "Home",
+                    footer = "Pinned apps never move. The dock keeps up to five apps beside the drawer button."
                 ) {
-                    ValueRow(
-                        title = "Friction dials",
-                        value = "${state.apps.size} apps managed",
-                        onClick = { showFrictionManager = true }
-                    )
-                }
-
-                SettingsSection(title = "Anchors") {
                     state.anchors.forEachIndexed { index, anchor ->
                         val app = state.apps.find { it.packageName == anchor.packageName }
                         app?.let {
@@ -175,31 +169,28 @@ fun SettingsScreen(
                             )
                         }
                     }
-                    ValueRow(
-                        title = "Add anchor",
-                        value = if (state.anchors.size >= 5) "All five slots are full" else null,
+                    SettingsNavRow(
+                        title = "Add pinned app",
+                        value = if (state.anchors.size >= 5) "Slots full" else null,
+                        leading = { GlyphBookmark(chipTint, Modifier.size(18.dp)) },
                         onClick = { showAnchorPicker = true }
                     )
-                }
-
-                SettingsSection(
-                    title = "Home dock",
-                    description = "Keep up to five apps beside the always-available drawer button."
-                ) {
                     val selectedDockApps = state.apps.filter { it.packageName in state.dockApps }
-                    ValueRow(
+                    SettingsNavRow(
                         title = "Dock apps",
                         value = if (selectedDockApps.isEmpty()) "No apps selected"
                         else selectedDockApps.joinToString(" · ") { it.label },
+                        leading = { GlyphDock(chipTint, Modifier.size(18.dp)) },
+                        divider = false,
                         onClick = { showDockPicker = true }
                     )
                 }
 
-                SettingsSection(
+                SettingsGroup(
                     title = "App drawer",
-                    description = "Open the drawer with either swipe-up or the fixed dock button. The edge gesture is an optional extra."
+                    footer = "Swipe-up and the dock button always work. Edge swipe adds a thumb-side shortcut."
                 ) {
-                    SwitchRow(
+                    SettingsSwitchRow(
                         title = "Edge swipe",
                         checked = state.drawerGesture == DrawerGesture.CUSTOM_EDGE,
                         // The old switch could only ever turn on; off restores swipe-up.
@@ -207,56 +198,59 @@ fun SettingsScreen(
                             viewModel.setDrawerGesture(
                                 if (it) DrawerGesture.CUSTOM_EDGE else DrawerGesture.SWIPE_UP
                             )
-                        }
+                        },
+                        leading = { GlyphSwipe(chipTint, Modifier.size(18.dp)) },
+                        divider = false
                     )
                 }
 
-                SettingsSection(
-                    title = "Session mode",
-                    description = "When a new session reshuffles the grid."
+                SettingsGroup(
+                    title = "Pauses",
+                    footer = "Anchor stays put · Move reshuffles each session · Ask pauses before opening · Maze adds the hardest pause."
                 ) {
-                    SessionMode.values().forEach { mode ->
-                        ChoiceRow(
+                    SettingsNavRow(
+                        title = "App pause rules",
+                        value = "${state.apps.size} apps",
+                        leading = { GlyphPause(chipTint, Modifier.size(18.dp)) },
+                        onClick = { showFrictionManager = true }
+                    )
+                    SettingsSwitchRow(
+                        title = "Dim paused apps",
+                        checked = state.grayscaleEnabled,
+                        onCheckedChange = viewModel::setGrayscaleEnabled,
+                        leading = { GlyphContrast(chipTint, Modifier.size(18.dp)) },
+                        divider = false
+                    )
+                }
+
+                SettingsGroup(
+                    title = "Reshuffle",
+                    footer = "When a new session reshuffles the grid."
+                ) {
+                    SessionMode.values().forEachIndexed { index, mode ->
+                        SettingsCheckRow(
                             title = modeDisplayName(mode),
-                            description = modeDescription(mode),
+                            subtitle = modeDescription(mode),
                             selected = state.sessionMode == mode,
-                            onSelect = { viewModel.setSessionMode(mode) }
+                            onSelect = { viewModel.setSessionMode(mode) },
+                            divider = index < SessionMode.values().size - 1
                         )
                     }
                 }
 
-                SettingsSection(title = "Grayscale") {
-                    SwitchRow(
-                        title = "Grayscale gated apps",
-                        description = "Dim Ask and Maze apps on the home screen",
-                        checked = state.grayscaleEnabled,
-                        onCheckedChange = viewModel::setGrayscaleEnabled
-                    )
-                }
-
-                SettingsSection(
+                SettingsGroup(
                     title = "Quiet mode",
-                    description = "Hold notifications and deliver daily digests."
+                    footer = "Hold notifications and deliver daily digests."
                 ) {
-                    SwitchRow(
+                    SettingsSwitchRow(
                         title = "Quiet mode",
                         checked = state.quietEnabled,
-                        onCheckedChange = viewModel::setQuietEnabled
+                        onCheckedChange = viewModel::setQuietEnabled,
+                        leading = { GlyphBellOff(chipTint, Modifier.size(18.dp)) },
+                        divider = state.quietEnabled
                     )
                     if (state.quietEnabled) {
-                        Text(
-                            text = "Inline replies will be lost. Messaging apps are excluded by default.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                        Text(
-                            text = "Only app names and notification counts are stored. Notification text is never saved.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                        ValueRow(
+                        SettingsNavRow(
                             title = "Digest notifications",
                             value = if (hasDigestPermission) "Allowed" else "Permission needed",
                             onClick = {
@@ -270,57 +264,29 @@ fun SettingsScreen(
                                 }
                             }
                         )
-                        ValueRow(
+                        SettingsNavRow(
                             title = "Notification listener",
                             value = "Grant access",
                             onClick = {
                                 val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 runCatching { appContext.startActivity(intent) }
-                            }
-                        )
-                    }
-                }
-
-                SettingsSection(title = "App icons") {
-                    val packLabel = installedIconPacks.firstOrNull {
-                        it.packageName == state.iconPackPackage
-                    }?.label
-                    val styleLabel = state.iconPack.ifBlank { "System default shape" }
-                    val summary = when {
-                        state.iconPackPackage.isBlank() -> styleLabel
-                        packLabel != null -> "$packLabel · $styleLabel"
-                        else -> "Pack unavailable · system icons"
-                    }
-                    ValueRow(
-                        title = "Icon shape and packs",
-                        value = summary,
-                        onClick = { showIconPackPicker = true }
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Home icon size",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            },
+                            divider = false
                         )
                         Text(
-                            text = "${state.iconSizeDp} dp",
+                            text = "Inline replies will be lost. Messaging apps are excluded by default.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)
+                        )
+                        Text(
+                            text = "Only app names and notification counts are stored. Notification text is never saved.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
                         )
                     }
-                    Slider(
-                        value = state.iconSizeDp.toFloat(),
-                        onValueChange = { viewModel.setIconSizeDp(it.toInt()) },
-                        valueRange = 40f..72f,
-                        steps = 7
-                    )
                 }
 
                 val quietEligibleApps = state.apps.filter { app ->
@@ -332,18 +298,19 @@ fun SettingsScreen(
                 var quietExpanded by remember { mutableStateOf(false) }
                 val quietVisible =
                     if (quietExpanded) quietEligibleApps else quietEligibleApps.take(24)
-                SettingsSection(
-                    title = "Quiet opt-in",
-                    description = "Per app — seeded from your Ask and Maze apps."
+                SettingsGroup(
+                    title = "Held apps",
+                    footer = "Which paused apps get a digest instead of a buzz."
                 ) {
                     if (quietEligibleApps.isEmpty()) {
                         Text(
-                            text = "No eligible apps. Set apps to Ask or Maze to enable quiet opt-in.",
+                            text = "No eligible apps yet. Set apps to Ask or Maze under Pauses.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
                         )
                     } else {
-                        quietVisible.forEach { app ->
+                        quietVisible.forEachIndexed { index, app ->
                             AppQuietRow(
                                 app = app,
                                 iconPack = state.iconPack,
@@ -351,13 +318,14 @@ fun SettingsScreen(
                                 checked = state.quietOptInPackages.contains(app.packageName),
                                 onCheckedChange = { optedIn ->
                                     viewModel.setQuietOptIn(app.packageName, optedIn)
-                                }
+                                },
+                                divider = index < quietVisible.size - 1
                             )
                         }
                         if (quietEligibleApps.size > 24) {
                             TextButton(
                                 onClick = { quietExpanded = !quietExpanded },
-                                modifier = Modifier.padding(top = 4.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp)
                             ) {
                                 Text(
                                     text = if (quietExpanded) "Show fewer"
@@ -369,7 +337,33 @@ fun SettingsScreen(
                     }
                 }
 
-                SettingsSection(title = "Your progress") {
+                SettingsGroup(title = "Icons") {
+                    val packLabel = installedIconPacks.firstOrNull {
+                        it.packageName == state.iconPackPackage
+                    }?.label
+                    val styleLabel = state.iconPack.ifBlank { "System default shape" }
+                    val summary = when {
+                        state.iconPackPackage.isBlank() -> styleLabel
+                        packLabel != null -> "$packLabel · $styleLabel"
+                        else -> "Pack unavailable · system icons"
+                    }
+                    SettingsNavRow(
+                        title = "Icon shape and packs",
+                        value = summary,
+                        leading = { GlyphIcons(chipTint, Modifier.size(18.dp)) },
+                        onClick = { showIconPackPicker = true }
+                    )
+                    SettingsSliderRow(
+                        title = "Home icon size",
+                        value = state.iconSizeDp.toFloat(),
+                        valueLabel = "${state.iconSizeDp} dp",
+                        valueRange = 40f..72f,
+                        steps = 7,
+                        onValueChange = { viewModel.setIconSizeDp(it.toInt()) }
+                    )
+                }
+
+                SettingsGroup(title = "Activity") {
                     val pauses = state.stats.totalAborts.toInt()
                     val markers = listOf(1, 3, 5, 10, 20, 50, 100)
                     val nextMarker = markers.firstOrNull { it > pauses } ?: ((pauses / 100) + 1) * 100
@@ -387,61 +381,67 @@ fun SettingsScreen(
                         else -> "First pause is waiting"
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "$pauses",
-                                style = MaterialTheme.typography.displaySmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "times you paused instead of opening",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = "This week's badge",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = pauseBadge,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    LinearProgressIndicator(
-                        progress = { markerProgress },
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 10.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    )
-                    Text(
-                        text = "Last 7 days: ${state.stats.gatedOpensLast7Days} opened after pausing · ${state.stats.totalBypasses} bypassed",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Next badge: $nextMarker pauses",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    ValueRow(
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "$pauses",
+                                    style = MaterialTheme.typography.displaySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "times you paused instead of opening",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "This week's badge",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = pauseBadge,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = { markerProgress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        )
+                        Text(
+                            text = "Last 7 days: ${state.stats.gatedOpensLast7Days} opened after pausing · ${state.stats.totalBypasses} bypassed",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Next badge: $nextMarker pauses",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    SettingsNavRow(
                         title = "See this week",
                         value = null,
-                        onClick = { showStatsDetail = true }
+                        onClick = { showStatsDetail = true },
+                        divider = false
                     )
                 }
 

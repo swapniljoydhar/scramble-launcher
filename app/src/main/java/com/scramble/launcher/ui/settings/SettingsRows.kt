@@ -1,6 +1,7 @@
 package com.scramble.launcher.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,15 +9,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,140 +35,243 @@ import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.components.AppIconChip
 import com.scramble.launcher.ui.components.GlyphChevron
-import com.scramble.launcher.ui.theme.ScrambleSectionTitleStyle
+import com.scramble.launcher.ui.theme.SquircleShape
 import com.scramble.launcher.ui.theme.ScrambleShapes
 
 /**
- * The settings row vocabulary: sections are title + quiet description + hairline (no card
- * boxes), every control is a full-width row, and pickers open as rows with a chevron —
- * Kvaesitso's hub discipline, in Scramble's materials.
+ * The settings row vocabulary — iOS-style grouped lists in Scramble's materials: a quiet
+ * header, a squircle card of rows, an optional footer. Every row is chip + label +
+ * trailing control; hairlines inset to the label column, the way iOS insets them.
  */
 
+private val CardShape = SquircleShape(20.dp)
+private val ChipShape = SquircleShape(9.dp)
+
 @Composable
-fun SettingsSection(
-    title: String,
-    description: String? = null,
+private fun CardHairline(startDp: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = startDp.dp)
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+    )
+}
+
+/** A group: quiet header, squircle card, optional footer. */
+@Composable
+fun SettingsGroup(
+    title: String? = null,
+    footer: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = ScrambleSectionTitleStyle,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        if (description != null) {
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+        if (title != null) {
             Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp)
+                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
             )
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .clip(CardShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), CardShape),
             content = content
         )
-        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+        if (footer != null) {
+            Text(
+                text = footer,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
+            )
+        }
     }
 }
 
-/** Label + description on the left, switch on the right. */
+/** The base row: optional icon chip, title + optional subtitle, trailing slot. */
 @Composable
-fun SwitchRow(
+fun SettingsRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: @Composable () -> Unit = {},
+    divider: Boolean = true,
+    onClick: (() -> Unit)? = null
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = 16.dp, vertical = if (subtitle != null) 10.dp else 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (leading != null) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(ChipShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center
+                ) { leading() }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+            trailing()
+        }
+        if (divider) CardHairline(if (leading != null) 60 else 16)
+    }
+}
+
+/** Navigation row: chip + title + quiet value + chevron; opens a sheet. */
+@Composable
+fun SettingsNavRow(
+    title: String,
+    value: String? = null,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    divider: Boolean = true,
+    onClick: () -> Unit
+) {
+    SettingsRow(
+        title = title,
+        subtitle = subtitle,
+        leading = leading,
+        divider = divider,
+        onClick = onClick,
+        trailing = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (value != null) {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 170.dp)
+                    )
+                }
+                GlyphChevron(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    )
+}
+
+/** Toggle row: chip + title + switch. */
+@Composable
+fun SettingsSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    description: String? = null
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    divider: Boolean = true
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            if (description != null) {
-                Text(
-                    description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
+    SettingsRow(
+        title = title,
+        subtitle = subtitle,
+        leading = leading,
+        divider = divider,
+        trailing = { Switch(checked = checked, onCheckedChange = onCheckedChange) }
+    )
 }
 
-/** Single-choice row (session modes): label + radio. */
+/** Choice row (checkmark group): title + description + accent check when selected. */
 @Composable
-fun ChoiceRow(
+fun SettingsCheckRow(
     title: String,
-    description: String?,
+    subtitle: String?,
     selected: Boolean,
-    onSelect: () -> Unit
+    onSelect: () -> Unit,
+    divider: Boolean = true
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ScrambleShapes.small)
-            .clickable(onClick = onSelect)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            if (description != null) {
-                Text(
-                    description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+    SettingsRow(
+        title = title,
+        subtitle = subtitle,
+        divider = divider,
+        onClick = onSelect,
+        trailing = {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = "Selected",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
-        RadioButton(selected = selected, onClick = null)
-    }
+    )
 }
 
-/** Hub row: title + current value + chevron; opens a sheet. */
+/** Slider row: title + value above the slider, inside the card. */
 @Composable
-fun ValueRow(
+fun SettingsSliderRow(
     title: String,
-    value: String?,
-    onClick: () -> Unit
+    value: Float,
+    valueLabel: String,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onValueChange: (Float) -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(ScrambleShapes.small)
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            if (value != null) {
-                Text(
-                    value,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = valueLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        GlyphChevron(
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps
         )
     }
 }
 
-/** One anchor: order number, icon, label, reorder chevrons, remove. */
+/** One pinned app: order number, icon, label, reorder chevrons, remove. */
 @Composable
 fun AnchorRow(
     anchor: Anchor,
@@ -175,56 +281,60 @@ fun AnchorRow(
     iconPack: String,
     iconPackPackage: String,
     onReorder: (Int, Int) -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    divider: Boolean = true
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = "${position + 1}",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.width(18.dp)
-        )
-        AppIconChip(app, 36.dp, iconPackPackage, iconPack)
-        Text(
-            text = app.label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        ReorderChevron(
-            rotationDeg = -90f,
-            enabled = position > 0,
-            onClick = { onReorder(position, position - 1) },
-            contentDescription = "Move ${app.label} up"
-        )
-        ReorderChevron(
-            rotationDeg = 90f,
-            enabled = position < totalCount - 1,
-            onClick = { onReorder(position, position + 1) },
-            contentDescription = "Move ${app.label} down"
-        )
-        Box(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .size(32.dp)
-                .clip(ScrambleShapes.extraSmall)
-                .clickable(onClick = onRemove),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = "Remove ${app.label} from anchors",
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(18.dp)
+            Text(
+                text = "${position + 1}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.width(14.dp)
             )
+            AppIconChip(app, 32.dp, iconPackPackage, iconPack)
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            ReorderChevron(
+                rotationDeg = -90f,
+                enabled = position > 0,
+                onClick = { onReorder(position, position - 1) },
+                contentDescription = "Move ${app.label} up"
+            )
+            ReorderChevron(
+                rotationDeg = 90f,
+                enabled = position < totalCount - 1,
+                onClick = { onReorder(position, position + 1) },
+                contentDescription = "Move ${app.label} down"
+            )
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(ScrambleShapes.extraSmall)
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Remove ${app.label} from pinned apps",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
+        if (divider) CardHairline(16)
     }
 }
 
@@ -238,7 +348,7 @@ private fun ReorderChevron(
 ) {
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .size(30.dp)
             .clip(ScrambleShapes.extraSmall)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -246,7 +356,7 @@ private fun ReorderChevron(
         GlyphChevron(
             color = if (enabled) tint else tint.copy(alpha = 0.3f),
             modifier = Modifier
-                .size(18.dp)
+                .size(16.dp)
                 .graphicsLayer { rotationZ = rotationDeg }
         )
     }
@@ -259,25 +369,29 @@ fun AppQuietRow(
     iconPack: String,
     iconPackPackage: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    divider: Boolean = true
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        AppIconChip(app, 36.dp, iconPackPackage, iconPack)
-        Text(
-            text = app.label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            AppIconChip(app, 32.dp, iconPackPackage, iconPack)
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+        if (divider) CardHairline(16)
     }
 }
 
