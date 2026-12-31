@@ -36,6 +36,7 @@ import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleShapes
 import com.scramble.launcher.ui.theme.TileSquircle
+import com.scramble.launcher.ui.theme.appIconShape
 
 private val GrayscaleFilter: ColorFilter = ColorMatrixColorFilter(
     ColorMatrix(
@@ -75,15 +76,12 @@ fun ScrambleTile(
     showLabel: Boolean = true,
     isDropTarget: Boolean = false,
     dropHint: String? = null,
+    impactFlash: Boolean = false,
 ) {
     val glass = LocalScrambleGlass.current
     val icon = rememberAppIcon(app, iconPackPackage)
     val shape: Shape = TileSquircle
-    val iconShape: Shape? = when (iconPack) {
-        "round" -> CircleShape
-        "squircle" -> RoundedCornerShape(28.dp)
-        else -> null // "square" and default: no clip
-    }
+    val iconShape = appIconShape(iconPack)
     val borderColor = if (isDropTarget) MaterialTheme.colorScheme.primary else glass.hairline
 
     Box(
@@ -130,7 +128,7 @@ fun ScrambleTile(
                         colorFilter = if (grayscale) GrayscaleFilter else null,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(if (iconShape == null) Modifier else Modifier.clip(iconShape))
+                            .clip(iconShape)
                     )
                 } else {
                     Box(
@@ -203,6 +201,14 @@ fun ScrambleTile(
                     .size(8.dp)
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
                     .border(1.dp, glass.hairline, CircleShape)
+            )
+        }
+
+        if (impactFlash) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), shape)
             )
         }
     }

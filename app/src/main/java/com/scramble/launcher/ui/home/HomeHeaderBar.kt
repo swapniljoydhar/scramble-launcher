@@ -66,13 +66,7 @@ fun HomeHeaderBar(
         }
     }
 
-    val greeting = when {
-        now.hour in 5..11 -> "Good morning"
-        now.hour in 12..16 -> "Good afternoon"
-        now.hour in 17..20 -> "Good evening"
-        now.hour in 21..23 || now.hour in 0..4 -> "Good night"
-        else -> "Good day"
-    }
+    val greeting = greetingForHour(now.hour)
     val barShape = SquircleShape(24.dp)
     // The clock crossfades instead of being swapped in and out of the tree: the column
     // keeps its space on every page, so crossing the page-0 boundary mid-swipe never
@@ -120,6 +114,14 @@ fun HomeHeaderBar(
         Spacer(Modifier.width(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically, content = actions)
     }
+}
+
+internal fun greetingForHour(hour: Int): String = when (hour) {
+    in 5..11 -> "Good morning"
+    in 12..16 -> "Good afternoon"
+    in 17..20 -> "Good evening"
+    in 0..4, in 21..23 -> "Good night"
+    else -> "Good day"
 }
 
 /**

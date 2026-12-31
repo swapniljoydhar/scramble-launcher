@@ -160,6 +160,26 @@ class GeometryEngineTest {
     }
 
     @Test
+    fun firstRunPlacesPinnedAppsFirstAndTheRestInFamiliarOrder() {
+        val apps = List(45) { "app%02d".format(it) }
+        val anchors = listOf("app05", "app02")
+
+        val placements = GeometryEngine.generateFamiliarPlacements(apps, anchors, 99L)
+
+        assertEquals(apps.size, placements.size)
+        assertEquals(Placement("app05", 0, 0, 0, Zone.HOT, 99L), placements.first { it.packageName == "app05" })
+        assertEquals(Placement("app02", 0, 0, 1, Zone.HOT, 99L), placements.first { it.packageName == "app02" })
+        assertEquals(20, placements.count { it.page == 0 })
+        assertEquals(20, placements.count { it.page == 1 })
+        assertEquals(5, placements.count { it.page == 2 })
+
+        val familiarFirstPage = placements.filter { it.page == 0 && it.zone != Zone.HOT }
+            .sortedWith(compareBy({ it.row }, { it.col }))
+            .map { it.packageName }
+        assertEquals(apps.filterNot { it in anchors }.take(18), familiarFirstPage)
+    }
+
+    @Test
     fun testDeterministicPlacements() {
         val apps = List(20) { "app$it" }
         val anchors = listOf("app0", "app1", "app2")

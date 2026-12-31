@@ -25,7 +25,22 @@ import com.scramble.launcher.ui.gate.GateActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
+
+internal fun formatDigestTimestamp(
+    timestamp: Long,
+    use24Hour: Boolean,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault()
+): String {
+    val pattern = if (use24Hour) "HH:mm" else "h:mm a"
+    return DateTimeFormatter.ofPattern(pattern, locale)
+        .format(Instant.ofEpochMilli(timestamp).atZone(zoneId))
+}
 
 class DigestWorker(
     context: Context,
@@ -108,10 +123,14 @@ class DigestWorker(
             return@withContext if (deliverWhenQuietDisabled) Result.success() else scheduleAllDailyWindows()
         }
 
-        return@withContext buildAndSendDigest(metadataList)
+        val use24Hour = app.getPreferencesRepository().timeUse24h.first()
+        return@withContext buildAndSendDigest(metadataList, use24Hour)
     }
 
-    private suspend fun buildAndSendDigest(metadataList: List<NotificationMetadataEntity>): Result {
+    private suspend fun buildAndSendDigest(
+        metadataList: List<NotificationMetadataEntity>,
+        use24Hour: Boolean
+    ): Result {
         val notificationManager = applicationContext.getSystemService(NotificationManager::class.java)
         createNotificationChannel(notificationManager)
 
@@ -142,10 +161,11 @@ class DigestWorker(
 
         orderedMetadata.forEach { metadata ->
             val name = appNames.getValue(metadata.packageName)
+            val lastHeldAt = formatDigestTimestamp(metadata.lastTimestamp, use24Hour)
             val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(name)
-                .setContentText("${metadata.count} notifications held while you focused")
+                .setContentText("${metadata.count} held · last at $lastHeldAt")
                 .setGroup(DIGEST_GROUP)
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
                 .setContentIntent(gatePendingIntent(metadata.packageName))
@@ -162,7 +182,10 @@ class DigestWorker(
             .setContentTitle("Scramble Digest")
             .setContentText(summaryText)
             .setStyle(NotificationCompat.InboxStyle().setSummaryText(summaryText).also { style ->
-                orderedMetadata.take(5).forEach { style.addLine("${appNames.getValue(it.packageName)} · ${it.count}") }
+                orderedMetadata.take(5).forEach {
+                    val lastHeldAt = formatDigestTimestamp(it.lastTimestamp, use24Hour)
+                    style.addLine("${appNames.getValue(it.packageName)} · ${it.count} · $lastHeldAt")
+                }
             })
             .setGroup(DIGEST_GROUP)
             .setGroupSummary(true)

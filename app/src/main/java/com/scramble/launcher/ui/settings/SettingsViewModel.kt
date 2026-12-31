@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.data.prefs.PreferencesRepository
-import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.geometry.SessionManager.SessionMode
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppDial
@@ -24,7 +23,6 @@ data class SettingsUiState(
     val dockApps: List<String> = emptyList(),
     val dials: Map<String, AppDial> = emptyMap(),
     val anchors: List<Anchor> = emptyList(),
-    val drawerGesture: DrawerGesture = DrawerGesture.SWIPE_UP,
     val sessionMode: SessionMode = SessionMode.SCREEN_ON,
     val grayscaleEnabled: Boolean = false,
     val quietEnabled: Boolean = false,
@@ -45,15 +43,15 @@ data class Stats(
 )
 
 fun modeDisplayName(mode: SessionMode): String = when (mode) {
-    SessionMode.SCREEN_ON -> "Screen on"
+    SessionMode.SCREEN_ON -> "On screen on"
     SessionMode.UNLOCK -> "On unlock"
     SessionMode.TIME_BASED -> "Every 4 hours"
 }
 
 fun modeDescription(mode: SessionMode): String = when (mode) {
-    SessionMode.SCREEN_ON -> "New session on screen on"
-    SessionMode.UNLOCK -> "New session on unlock"
-    SessionMode.TIME_BASED -> "Time-based sessions (every 4 hours)"
+    SessionMode.SCREEN_ON -> "App positions change when your screen wakes."
+    SessionMode.UNLOCK -> "App positions change after you unlock your phone."
+    SessionMode.TIME_BASED -> "App positions change once every four hours."
 }
 
 // Messaging detection lives in domain/quiet/QuietEligibility.kt
@@ -89,7 +87,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { prefs.dials.collect { d -> _uiState.value = _uiState.value.copy(dials = d) } }
         viewModelScope.launch { prefs.dockApps.collect { packages -> _uiState.value = _uiState.value.copy(dockApps = packages) } }
         viewModelScope.launch { prefs.anchors.collect { a -> _uiState.value = _uiState.value.copy(anchors = a) } }
-        viewModelScope.launch { prefs.drawerGesture.collect { g -> _uiState.value = _uiState.value.copy(drawerGesture = g) } }
         viewModelScope.launch { prefs.sessionMode.collect { m -> _uiState.value = _uiState.value.copy(sessionMode = m) } }
         viewModelScope.launch { prefs.grayscaleEnabled.collect { e -> _uiState.value = _uiState.value.copy(grayscaleEnabled = e) } }
         viewModelScope.launch { prefs.quietEnabled.collect { e -> _uiState.value = _uiState.value.copy(quietEnabled = e) } }
@@ -172,13 +169,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 prefs.setAnchors(current)
                 _uiState.value = _uiState.value.copy(anchors = current)
             }
-        }
-    }
-
-    fun setDrawerGesture(gesture: DrawerGesture) {
-        viewModelScope.launch {
-            prefs.setDrawerGesture(gesture)
-            _uiState.value = _uiState.value.copy(drawerGesture = gesture)
         }
     }
 

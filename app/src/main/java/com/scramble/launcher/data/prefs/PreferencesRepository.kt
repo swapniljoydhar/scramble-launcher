@@ -3,7 +3,6 @@ package com.scramble.launcher.data.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import com.scramble.launcher.domain.geometry.GeometryEngine.Handedness
-import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.geometry.SessionManager.SessionMode
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppDial
@@ -59,7 +58,6 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     private val DOCK_APPS_KEY = "dock_apps"
     private val DIALS_KEY = "dials"
     private val SESSION_MODE_KEY = "session_mode"
-    private val DRAWER_GESTURE_KEY = "drawer_gesture"
     private val GRAYSCALE_ENABLED_KEY = "grayscale_enabled"
     private val QUIET_ENABLED_KEY = "quiet_enabled"
     private val ICON_PACK_KEY = "icon_pack"
@@ -74,7 +72,6 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     private object Defaults {
         const val HANDEDNESS = "RIGHT"
         const val SESSION_MODE = "SCREEN_ON"
-        const val DRAWER_GESTURE = "SWIPE_UP"
     }
 
     private inline fun <reified T> decodeJsonOr(raw: String?, default: T): T =
@@ -85,7 +82,7 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
         return runCatching { enumValueOf<E>(raw) }.getOrDefault(default)
     }
 
-    private fun writeJson(key: String, value: Any) {
+    private inline fun <reified T> writeJson(key: String, value: T) {
         sharedPrefs.edit().putString(key, json.encodeToString(value)).apply()
     }
 
@@ -113,8 +110,6 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     private val _sessionMode = MutableStateFlow(enumOr(SESSION_MODE_KEY, Defaults.SESSION_MODE, SessionMode.SCREEN_ON))
     val sessionMode: Flow<SessionMode> = _sessionMode
 
-    private val _drawerGesture = MutableStateFlow(enumOr(DRAWER_GESTURE_KEY, Defaults.DRAWER_GESTURE, DrawerGesture.SWIPE_UP))
-    val drawerGesture: Flow<DrawerGesture> = _drawerGesture
 
     private val _grayscaleEnabled = MutableStateFlow(sharedPrefs.getBoolean(GRAYSCALE_ENABLED_KEY, false))
     val grayscaleEnabled: Flow<Boolean> = _grayscaleEnabled
@@ -191,11 +186,6 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     suspend fun setSessionMode(mode: SessionMode) {
         sharedPrefs.edit().putString(SESSION_MODE_KEY, mode.name).apply()
         _sessionMode.value = mode
-    }
-
-    suspend fun setDrawerGesture(gesture: DrawerGesture) {
-        sharedPrefs.edit().putString(DRAWER_GESTURE_KEY, gesture.name).apply()
-        _drawerGesture.value = gesture
     }
 
     suspend fun setGrayscaleEnabled(enabled: Boolean) {

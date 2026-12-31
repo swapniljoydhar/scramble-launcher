@@ -31,10 +31,6 @@ class SessionManager(
         SCREEN_ON, UNLOCK, TIME_BASED
     }
 
-    enum class DrawerGesture {
-        SWIPE_UP, CUSTOM_EDGE
-    }
-
     private val sessionSeedDao = db.sessionSeedDao()
     private val currentSessionId = AtomicReference<String?>(null)
     private val currentSeed = AtomicLong(0L)

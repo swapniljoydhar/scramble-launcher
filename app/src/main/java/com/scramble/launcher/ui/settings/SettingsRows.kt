@@ -33,6 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.scramble.launcher.domain.model.Anchor
@@ -95,6 +100,91 @@ fun SettingsGroup(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun FrictionPreview(selected: AppDial, onSelect: (AppDial) -> Unit) {
+    val description = when (selected) {
+        AppDial.ANCHOR -> "Pinned on your home screen. Opens right away."
+        AppDial.MOVE -> "Opens right away. Its home-screen spot changes next session."
+        AppDial.ASK -> "A short pause asks what you came to do before the app opens."
+        AppDial.MAZE -> "Trace a small pattern to pause and choose before the app opens."
+    }
+    Column(
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "Try each pause",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AppDial.values().forEach { dial ->
+                val active = selected == dial
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(ChipShape)
+                        .background(
+                            if (active) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHighest
+                        )
+                        .semantics {
+                            role = Role.RadioButton
+                            this.selected = active
+                            contentDescription = "${dial.displayName()} preview"
+                        }
+                        .clickable { onSelect(dial) }
+                        .padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = dial.displayName(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+fun DigestPreviewCard(use24Hour: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .clip(ChipShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "Example digest",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Example app", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = if (use24Hour) "3 held · last at 21:41" else "3 held · last at 9:41 PM",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -206,6 +296,7 @@ fun SettingsSwitchRow(
     leading: (@Composable () -> Unit)? = null,
     divider: Boolean = true
 ) {
+    val animatorScale = ScrambleMotion.animatorScale()
     var flash by remember { mutableStateOf(false) }
     var firstComposition by remember { mutableStateOf(true) }
     LaunchedEffect(checked) {
@@ -214,7 +305,7 @@ fun SettingsSwitchRow(
             return@LaunchedEffect
         }
         flash = true
-        delay(ScrambleMotion.FLASH_MS.toLong())
+        delay(ScrambleMotion.duration(ScrambleMotion.FLASH_MS, animatorScale).toLong())
         flash = false
     }
     SettingsRow(
@@ -421,7 +512,12 @@ fun AppQuietRow(
     }
 }
 
-fun AppDial.displayName(): String = name.lowercase().replaceFirstChar { it.uppercase() }
+fun AppDial.displayName(): String = when (this) {
+    AppDial.ANCHOR -> "Pin"
+    AppDial.MOVE -> "Move"
+    AppDial.ASK -> "Ask"
+    AppDial.MAZE -> "Maze"
+}
 
 /** One app with its four-dial selector. Anchor is disabled at slot capacity. */
 @Composable

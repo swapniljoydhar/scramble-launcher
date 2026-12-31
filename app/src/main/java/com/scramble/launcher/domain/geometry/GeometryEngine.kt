@@ -155,6 +155,62 @@ object GeometryEngine {
         return placements
     }
 
+    /**
+     * First-run home: show every installed app in a familiar alphabetical grid, with the
+     * user's pinned apps in the first row. Later sessions use [generatePlacements] and
+     * introduce the deliberate reshuffle.
+     */
+    fun generateFamiliarPlacements(
+        apps: List<String>,
+        anchors: List<String>,
+        seed: Long
+    ): List<Placement> {
+        val installed = apps.toSet()
+        val pinned = anchors.filter { it in installed }.distinct()
+        val otherApps = apps.filterNot { it in pinned }
+        val placements = mutableListOf<Placement>()
+
+        pinned.forEachIndexed { index, packageName ->
+            placements += Placement(
+                packageName = packageName,
+                page = 0,
+                row = index / GRID_COLS,
+                col = index % GRID_COLS,
+                zone = Zone.HOT,
+                sessionSeed = seed
+            )
+        }
+
+        val pageZeroApps = otherApps.take((CELLS_PER_PAGE - pinned.size).coerceAtLeast(0))
+        val occupied = pinned.indices.mapTo(mutableSetOf()) { it }
+        val freePageZeroCells = (0 until CELLS_PER_PAGE).filterNot { it in occupied }
+        pageZeroApps.forEachIndexed { index, packageName ->
+            val cell = freePageZeroCells[index]
+            placements += Placement(
+                packageName = packageName,
+                page = 0,
+                row = cell / GRID_COLS,
+                col = cell % GRID_COLS,
+                zone = Zone.WARM,
+                sessionSeed = seed
+            )
+        }
+
+        otherApps.drop(pageZeroApps.size).forEachIndexed { index, packageName ->
+            val pageIndex = index / CELLS_PER_PAGE
+            val cell = index % CELLS_PER_PAGE
+            placements += Placement(
+                packageName = packageName,
+                page = pageIndex + 1,
+                row = cell / GRID_COLS,
+                col = cell % GRID_COLS,
+                zone = Zone.COLD,
+                sessionSeed = seed
+            )
+        }
+        return placements
+    }
+
     private data class GridCell(val row: Int, val col: Int)
 
     private fun generateAnchorPositions(hotRect: Rect, count: Int): List<GridCell> {

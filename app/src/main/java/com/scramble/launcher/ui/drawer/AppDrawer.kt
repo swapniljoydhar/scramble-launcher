@@ -1,6 +1,7 @@
 package com.scramble.launcher.ui.drawer
 
 import android.app.Application
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,17 +37,25 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -55,6 +64,8 @@ import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.domain.repo.AppRepository
 import com.scramble.launcher.ui.components.AppIconChip
 import com.scramble.launcher.ui.theme.ScrambleShapes
+import com.scramble.launcher.ui.theme.ScrambleMotion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -80,7 +91,34 @@ fun AppDrawer(
     val iconPack by viewModel.iconPack.collectAsStateWithLifecycle(initialValue = "")
     val iconPackPackage by viewModel.iconPackPackage.collectAsStateWithLifecycle(initialValue = "")
     val iconSizeDp by viewModel.iconSizeDp.collectAsStateWithLifecycle(initialValue = 56)
+    val animatorScale = ScrambleMotion.animatorScale()
     var searchQuery by remember { mutableStateOf("") }
+    var overscrollAmount by remember { mutableFloatStateOf(0f) }
+    val squashX by animateFloatAsState(
+        targetValue = if (overscrollAmount == 0f) 1f else ScrambleMotion.PRESS_SCALE_X,
+        animationSpec = if (animatorScale == 0f) androidx.compose.animation.core.tween(0)
+        else ScrambleMotion.pressSpring(animatorScale),
+        label = "drawerOverscrollX"
+    )
+    val squashY by animateFloatAsState(
+        targetValue = if (overscrollAmount == 0f) 1f else ScrambleMotion.PRESS_SCALE_Y,
+        animationSpec = if (animatorScale == 0f) androidx.compose.animation.core.tween(0)
+        else ScrambleMotion.pressSpring(animatorScale),
+        label = "drawerOverscrollY"
+    )
+    val drawerOverscrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y != 0f) overscrollAmount = available.y
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                overscrollAmount = 0f
+                return Velocity.Zero
+            }
+        }
+    }
 
     val filteredApps = remember(apps, workApps, isWorkTab, searchQuery) {
         val list = if (isWorkTab) workApps else apps
@@ -191,7 +229,9 @@ fun AppDrawer(
                     state = scrollState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 12.dp)
+                        .nestedScroll(drawerOverscrollConnection)
+                        .graphicsLayer { scaleX = squashX; scaleY = squashY },
                     contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -205,6 +245,7 @@ fun AppDrawer(
                                 iconSizeDp = iconSizeDp,
                                 iconPack = iconPack,
                                 iconPackPackage = iconPackPackage,
+                                animatorScale = animatorScale,
                                 onClick = { onAppClick(app) },
                                 onLongClick = { onAppLongClick(app) }
                             )
@@ -247,14 +288,30 @@ private fun DrawerRow(
     iconSizeDp: Int,
     iconPack: String,
     iconPackPackage: String,
+    animatorScale: Float,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    var flash by remember(app.packageName) { mutableStateOf(false) }
+    var flashId by remember(app.packageName) { mutableStateOf(0) }
+    LaunchedEffect(flashId) {
+        if (flashId > 0) {
+            flash = true
+            delay(ScrambleMotion.duration(ScrambleMotion.FLASH_MS, animatorScale).toLong())
+            flash = false
+        }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ScrambleShapes.small)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                onClick = {
+                    if (app.frictionDial == com.scramble.launcher.domain.model.AppDial.MOVE) flashId++
+                    onClick()
+                },
+                onLongClick = onLongClick
+            )
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -263,7 +320,8 @@ private fun DrawerRow(
             app = app,
             size = ((iconSizeDp * 0.72f).coerceAtMost(40f)).dp,
             iconPackPackage = iconPackPackage,
-            iconPack = iconPack
+            iconPack = iconPack,
+            impactFlash = flash
         )
         Text(
             text = app.label,

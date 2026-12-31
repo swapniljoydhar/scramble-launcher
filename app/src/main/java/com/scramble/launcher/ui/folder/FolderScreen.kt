@@ -2,6 +2,7 @@ package com.scramble.launcher.ui.folder
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +67,9 @@ fun FolderScreen(
     folderGrayscaleEnabled: Boolean? = null,
     onGrayscaleEnabledChange: (Boolean) -> Unit = {},
     folderName: String = "Folder",
+    folderPage: Int = 0,
+    pageCount: Int = 1,
+    onMoveToPage: (Int) -> Unit = {},
     onRename: (String) -> Unit = {},
     onDelete: () -> Unit = {},
     iconPack: String = "",
@@ -77,6 +83,7 @@ fun FolderScreen(
     var showRenameDialog by remember { mutableStateOf(false) }
     var renameText by remember { mutableStateOf(folderName) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showPageMenu by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -135,6 +142,42 @@ fun FolderScreen(
                         contentDescription = "Close folder",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Home page",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Box {
+                    TextButton(onClick = { showPageMenu = true }) {
+                        Text("Page ${folderPage + 1}")
+                    }
+                    DropdownMenu(
+                        expanded = showPageMenu,
+                        onDismissRequest = { showPageMenu = false }
+                    ) {
+                        (0 until pageCount.coerceAtLeast(1)).forEach { targetPage ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (targetPage == folderPage) "Page ${targetPage + 1} · Current"
+                                        else "Page ${targetPage + 1}"
+                                    )
+                                },
+                                onClick = {
+                                    showPageMenu = false
+                                    onMoveToPage(targetPage)
+                                }
+                            )
+                        }
+                    }
                 }
             }
 

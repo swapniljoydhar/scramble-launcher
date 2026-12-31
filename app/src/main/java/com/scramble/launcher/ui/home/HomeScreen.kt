@@ -6,6 +6,11 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,25 +20,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import com.scramble.launcher.ui.theme.ScrambleMotion
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -66,7 +66,6 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.scramble.launcher.domain.geometry.GeometryEngine
-import com.scramble.launcher.domain.geometry.SessionManager
 import com.scramble.launcher.domain.geometry.rememberScreenMetrics
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
@@ -103,6 +102,7 @@ fun HomeScreen(
     gateViewModel: GateViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val animatorScale = ScrambleMotion.animatorScale()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saveError by viewModel.saveError.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -131,7 +131,10 @@ fun HomeScreen(
     LaunchedEffect(sparkId) {
         if (sparkId > 0) {
             sparkProgress.snapTo(0f)
-            sparkProgress.animateTo(1f, tween(320, easing = ScrambleMotion.Easing))
+            sparkProgress.animateTo(
+                1f,
+                tween(ScrambleMotion.duration(320, animatorScale), easing = ScrambleMotion.Easing)
+            )
         }
     }
 
@@ -156,7 +159,7 @@ fun HomeScreen(
 
     // Bar icon contrast: theme-aware over opaque surfaces; over the wallpaper it keeps the
     // launcher convention of light icons.
-    val darkTheme = isSystemInDarkTheme()
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     SideEffect {
         val activity = context as? Activity ?: return@SideEffect
         val window = activity.window
@@ -243,7 +246,7 @@ fun HomeScreen(
             pendingLaunchApp = app
             anticipatingPackage = app.packageName
             scope.launch {
-                delay(ScrambleMotion.ANTICIPATION_MS.toLong())
+                delay(ScrambleMotion.duration(ScrambleMotion.ANTICIPATION_MS, animatorScale).toLong())
                 anticipatingPackage = null
                 gateViewModel.openGate(app.packageName)
             }
@@ -261,7 +264,7 @@ fun HomeScreen(
             GateViewModel.GateStatus.MazeUnlock -> {
                 // Maze unlock: decelerate over 150ms before launching (Finisher Slow Motion)
                 showGate = true
-                delay(150)
+                delay(ScrambleMotion.duration(ScrambleMotion.FINISHER_MS, animatorScale).toLong())
                 showGate = false
                 gateViewModel.reset()
                 pendingLaunchApp?.let { launchApp(context, it) }
@@ -301,11 +304,27 @@ fun HomeScreen(
     val widgetPageCount = (widgetPages.values.maxOrNull()?.plus(1) ?: 1).coerceAtLeast(1)
     val pageCount = maxOf(state.pageCount, widgetPageCount)
     val pagerState = rememberPagerState(pageCount = { pageCount })
+    val moveWidget: (Int, Int) -> Unit = { widgetId, targetPage ->
+        val destination = targetPage.coerceAtLeast(0)
+        val direction = (destination - (widgetPages[widgetId] ?: 0)).compareTo(0)
+        scope.launch {
+            delay(ScrambleMotion.duration(ScrambleMotion.HITSTOP_MS, animatorScale).toLong())
+            widgetController.setWidgetPage(widgetId, destination)
+            widgetPages = widgetPages + (widgetId to destination)
+            if (direction != 0) {
+                cameraKickX.snapTo(direction * cameraKickPx)
+                cameraKickX.animateTo(0f, ScrambleMotion.releaseSpring(animatorScale))
+            }
+            androidx.compose.runtime.withFrameNanos { }
+            pagerState.animateScrollToPage(destination)
+        }
+    }
     // One page per flick, the way every stock launcher trains the muscle: a hard swipe
     // no longer glides three pages by, which read as slippery and slow. Dots jump pages.
     val pagerFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
-        pagerSnapDistance = PagerSnapDistance.atMost(1)
+        pagerSnapDistance = PagerSnapDistance.atMost(1),
+        snapAnimationSpec = spring(dampingRatio = 0.76f, stiffness = 620f)
     )
 
     // Warm the icon cache for the whole grid immediately after the first frame so swiping
@@ -342,6 +361,12 @@ fun HomeScreen(
     // The layer only exists while no overlay is open: an always-on layer would claim the
     // settings page's own upward scrolls (they are also fast upward drags) and freeze it.
     val swipeUpThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+    val kickAtBoundary: (Int) -> Unit = { direction ->
+        scope.launch {
+            cameraKickX.snapTo(direction * cameraKickPx)
+            cameraKickX.animateTo(0f, ScrambleMotion.releaseSpring(animatorScale))
+        }
+    }
     val overlaysOpen = showSettings || showDrawer || showGate || showFolder ||
         showWidgetPicker || showLoopBreaker || longPressApp != null
     // 8. HIT SPARKS: record tap coordinates without consuming anything — the tap
@@ -360,11 +385,12 @@ fun HomeScreen(
     val homeGestureModifier = if (overlaysOpen) {
         Modifier
     } else {
-        Modifier.pointerInput(Unit) {
+        Modifier.pointerInput(pagerState.currentPage, pageCount) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val downAt = android.os.SystemClock.uptimeMillis()
                 var totalDy = 0f
+                var totalDx = 0f
                 var claimed = false
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -373,10 +399,17 @@ fun HomeScreen(
                         // UP: the gesture is over. End this pass so the NEXT gesture
                         // starts fresh - a tap's up must not poison downAt, or every
                         // later swipe-up is judged "too slow" and never claims.
-                        if (claimed) showDrawer = true
+                        if (claimed) {
+                            showDrawer = true
+                        } else if (pagerState.currentPage == 0 && totalDx > swipeUpThresholdPx) {
+                            kickAtBoundary(1)
+                        } else if (pagerState.currentPage == pageCount - 1 && totalDx < -swipeUpThresholdPx) {
+                            kickAtBoundary(-1)
+                        }
                         break
                     }
                     totalDy += change.positionChange().y
+                    totalDx += change.positionChange().x
                     if (!claimed) {
                         val fast = android.os.SystemClock.uptimeMillis() - downAt < 400L
                         if (totalDy < -swipeUpThresholdPx && fast) claimed = true
@@ -394,29 +427,37 @@ fun HomeScreen(
             .then(sparkCaptureModifier)
     ) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-            HomeHeaderBar(
-                showClock = pagerState.currentPage == 0,
-                use24h = state.timeUse24h,
-                actions = {
-                    val glyphTint = MaterialTheme.colorScheme.onSurfaceVariant
-                    QuickActionIcon(description = "Change wallpaper", onClick = {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) }
-                    }) {
-                        GlyphWallpaper(glyphTint, Modifier.size(20.dp))
+            AnimatedVisibility(
+                visible = pagerState.currentPage == 0,
+                enter = fadeIn(tween(ScrambleMotion.scaled(ScrambleMotion.MEDIUM_MS))) +
+                    expandVertically(tween(ScrambleMotion.scaled(ScrambleMotion.MEDIUM_MS))),
+                exit = fadeOut(tween(ScrambleMotion.scaled(ScrambleMotion.FAST_MS))) +
+                    shrinkVertically(tween(ScrambleMotion.scaled(ScrambleMotion.FAST_MS)))
+            ) {
+                HomeHeaderBar(
+                    showClock = true,
+                    use24h = state.timeUse24h,
+                    actions = {
+                        val glyphTint = MaterialTheme.colorScheme.onSurfaceVariant
+                        QuickActionIcon(description = "Change wallpaper", onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) }
+                        }) {
+                            GlyphWallpaper(glyphTint, Modifier.size(20.dp))
+                        }
+                        QuickActionIcon(description = "Add widget", onClick = { showWidgetPicker = true }) {
+                            GlyphWidgets(glyphTint, Modifier.size(20.dp))
+                        }
+                        QuickActionIcon(description = "Open Android system settings", onClick = {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                        }) {
+                            GlyphExternal(glyphTint, Modifier.size(20.dp))
+                        }
+                        QuickActionIcon(description = "Scramble settings", onClick = { showSettings = true }) {
+                            GlyphGear(glyphTint, Modifier.size(20.dp))
+                        }
                     }
-                    QuickActionIcon(description = "Add widget", onClick = { showWidgetPicker = true }) {
-                        GlyphWidgets(glyphTint, Modifier.size(20.dp))
-                    }
-                    QuickActionIcon(description = "Open Android system settings", onClick = {
-                        runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
-                    }) {
-                        GlyphExternal(glyphTint, Modifier.size(20.dp))
-                    }
-                    QuickActionIcon(description = "Scramble settings", onClick = { showSettings = true }) {
-                        GlyphGear(glyphTint, Modifier.size(20.dp))
-                    }
-                }
-            )
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -436,6 +477,7 @@ fun HomeScreen(
                         state = state,
                         onAppClick = launchOrGate,
                         onAppLongClick = { longPressApp = it },
+                        onSettingsLongPress = { showSettings = true },
                         onCreateFolder = { first, second ->
                             val folder = viewModel.createFolder(first, second, pagerState.currentPage)
                             selectedFolder = folder
@@ -451,7 +493,7 @@ fun HomeScreen(
                                 // then let the spring settle it back.
                                 scope.launch {
                                     cameraKickX.snapTo(direction * cameraKickPx)
-                                    cameraKickX.animateTo(0f, ScrambleMotion.RELEASE_SPRING)
+                                    cameraKickX.animateTo(0f, ScrambleMotion.releaseSpring(animatorScale))
                                 }
                                 scope.launch { pagerState.animateScrollToPage(page) }
                             }
@@ -469,7 +511,8 @@ fun HomeScreen(
                         widgetPages = widgetPages,
                         widgetProviders = widgetProviders,
                         widgetController = widgetController,
-                        onRemoveWidget = removeWidget
+                        onRemoveWidget = removeWidget,
+                        onMoveWidget = moveWidget
                     )
                 }
             }
@@ -487,17 +530,9 @@ fun HomeScreen(
                 packagesWithUnread = state.packagesWithUnread,
                 iconSizeDp = state.iconSizeDp,
                 iconPack = state.iconPack,
-                iconPackPackage = state.iconPackPackage,
-                onOpenDrawer = { showDrawer = true }
+                iconPackPackage = state.iconPackPackage
             )
         }
-
-        // Drawer gesture overlay (bottom strip / thumb-side edge) — behavior unchanged.
-        CustomEdgeSwipeDetector(
-            drawerGesture = state.drawerGesture,
-            showDrawer = { showDrawer = true },
-            handedness = state.handedness
-        )
 
         // Gate bottom sheet (the full-screen scrim blocks taps behind it).
         if (showGate) {
@@ -561,6 +596,20 @@ fun HomeScreen(
                     }
                 },
                 folderName = selectedFolder?.name ?: "Folder",
+                folderPage = selectedFolder?.page ?: 0,
+                pageCount = pageCount + 1,
+                onMoveToPage = { targetPage ->
+                    scope.launch {
+                        delay(ScrambleMotion.duration(ScrambleMotion.HITSTOP_MS, animatorScale).toLong())
+                        selectedFolder?.let { current ->
+                            viewModel.moveFolderToPage(current.id, targetPage)?.let { moved ->
+                                selectedFolder = moved
+                                androidx.compose.runtime.withFrameNanos { }
+                                pagerState.animateScrollToPage(moved.page)
+                            }
+                        }
+                    }
+                },
                 onRename = { name ->
                     selectedFolder?.let { current ->
                         viewModel.renameFolder(current, name)
@@ -710,7 +759,6 @@ fun HomeScreen(
         }
     }
 }
-
 /** Page indicator: tiny glass capsules, theme-contrast dots, full-size tap targets. */
 @Composable
 private fun PageDots(pageCount: Int, currentPage: Int, onPageClick: (Int) -> Unit) {
@@ -748,72 +796,6 @@ private fun PageDots(pageCount: Int, currentPage: Int, onPageClick: (Int) -> Uni
                             )
                     )
                 }
-            }
-        }
-    }
-}
-
-/**
- * Drawer gestures, unchanged behavior: a bottom strip for swipe-up, or a thumb-side edge
- * strip for the inward swipe, both at the 56dp threshold.
- */
-@Composable
-private fun CustomEdgeSwipeDetector(
-    drawerGesture: SessionManager.DrawerGesture,
-    showDrawer: () -> Unit,
-    handedness: GeometryEngine.Handedness
-) {
-    val swipeThreshold = 56.dp
-    val density = LocalDensity.current
-    val swipeThresholdPx = with(density) { swipeThreshold.toPx() }
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (drawerGesture == SessionManager.DrawerGesture.SWIPE_UP) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .height(32.dp)
-                    .align(Alignment.BottomCenter)
-                    .pointerInput(showDrawer) {
-                        var totalDy = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { totalDy = 0f },
-                            onVerticalDrag = { change, dragAmount ->
-                                totalDy += dragAmount
-                                change.consume()
-                            },
-                            onDragEnd = { if (totalDy < -swipeThresholdPx) showDrawer() },
-                            onDragCancel = { totalDy = 0f }
-                        )
-                    }
-            )
-        }
-        if (drawerGesture == SessionManager.DrawerGesture.CUSTOM_EDGE) {
-            val isLeftHanded = handedness == GeometryEngine.Handedness.LEFT
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = if (isLeftHanded) Alignment.CenterStart else Alignment.CenterEnd
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(24.dp)
-                        .fillMaxHeight()
-                        .pointerInput(Unit) {
-                            var totalDx = 0f
-                            detectDragGestures(
-                                onDragStart = { totalDx = 0f },
-                                onDrag = { change, dragAmount ->
-                                    totalDx += dragAmount.x
-                                    change.consume()
-                                },
-                                onDragEnd = {
-                                    val swipedIn = if (isLeftHanded) totalDx > swipeThresholdPx
-                                    else totalDx < -swipeThresholdPx
-                                    if (swipedIn) showDrawer()
-                                }
-                            )
-                        }
-                )
             }
         }
     }

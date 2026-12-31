@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.animateItemPlacement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,8 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -115,6 +118,7 @@ fun AppGrid(
     grayscaleEnabled: Boolean,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    onEmptyLongClick: () -> Unit = {},
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
     onReorderApps: (AppInfo, AppInfo) -> Unit = { _, _ -> },
     onMoveApp: (AppInfo, Int, Int, Int) -> Unit = { _, _, _, _ -> },
@@ -157,6 +161,7 @@ fun AppGrid(
     }
 
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val animatorScale = ScrambleMotion.animatorScale()
     val knockPx = with(density) { ScrambleMotion.KNOCKBACK_DP.toPx() }
     val dragScope = rememberCoroutineScope()
 
@@ -235,7 +240,7 @@ fun AppGrid(
         // 1. HITSTOP: hold the dropped tile frozen for 2–3 frames (40ms) so the snap
         // lands with a mechanical click, then release the grid to re-layout.
         dragScope.launch {
-            delay(ScrambleMotion.HITSTOP_MS.toLong())
+            delay(ScrambleMotion.duration(ScrambleMotion.HITSTOP_MS, animatorScale).toLong())
             dragState.reset()
             action()
         }
@@ -267,6 +272,13 @@ fun AppGrid(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(cellHeight)
+                        .combinedClickable(
+                            onClick = {},
+                            onLongClick = onEmptyLongClick
+                        )
+                        .semantics {
+                            contentDescription = "Empty home space. Long press for Settings."
+                        }
                         .onGloballyPositioned {
                             dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
                         }
@@ -283,6 +295,7 @@ fun AppGrid(
                 is HomeGridEntry.Folder -> HomeFolderTile(
                     folder = entry.info,
                     apps = apps.filter { it.packageName in entry.info.packageNames },
+                    iconPack = iconPack,
                     iconPackPackage = iconPackPackage,
                     cellHeight = cellHeight,
                     onClick = { onFolderClick(entry.info) },
@@ -301,6 +314,7 @@ fun AppGrid(
                     iconSizeDp = iconSizeDp,
                     iconPack = iconPack,
                     iconPackPackage = iconPackPackage,
+                    animatorScale = animatorScale,
                     onAppClick = onAppClick,
                     onAppLongClick = onAppLongClick,
                     onCreateFolder = onCreateFolder,
@@ -328,6 +342,7 @@ private fun AppGridTile(
     iconSizeDp: Int,
     iconPack: String,
     iconPackPackage: String,
+    animatorScale: Float,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
@@ -339,13 +354,24 @@ private fun AppGridTile(
     anticipatingPackage: String?
 ) {
     val app = entry.info
+    val isPinned = entry.placement.zone == Zone.HOT
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    var impactFlash by remember(app.packageName) { mutableStateOf(false) }
+    var impactFlashId by remember(app.packageName) { mutableStateOf(0) }
     val isDragged = dragState.draggedApp == app
     val isTarget = !isDragged && dragState.target == entry
     val isGated = app.frictionDial == AppDial.ASK || app.frictionDial == AppDial.MAZE
     // 2. ANTICIPATION: this tile is winding up (0.92x, ~80ms) before its gate opens.
     val isAnticipating = anticipatingPackage == app.packageName
+
+    LaunchedEffect(impactFlashId) {
+        if (impactFlashId > 0) {
+            impactFlash = true
+            delay(ScrambleMotion.duration(ScrambleMotion.FLASH_MS, animatorScale).toLong())
+            impactFlash = false
+        }
+    }
 
     val scale by animateFloatAsState(
         targetValue = when {
@@ -356,7 +382,10 @@ private fun AppGridTile(
             else -> 1f
         },
         animationSpec = tween(
-            if (isAnticipating) ScrambleMotion.ANTICIPATION_MS else ScrambleMotion.FAST_MS,
+            ScrambleMotion.duration(
+                if (isAnticipating) ScrambleMotion.ANTICIPATION_MS else ScrambleMotion.FAST_MS,
+                animatorScale
+            ),
             easing = ScrambleMotion.Easing
         ),
         label = "tileScale"
@@ -367,6 +396,7 @@ private fun AppGridTile(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .animateItemPlacement()
             .onGloballyPositioned {
                 dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
             }
@@ -385,25 +415,32 @@ private fun AppGridTile(
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null, // the scale step is the feedback; no stock ripple on glass
-                onClick = { onAppClick(app) },
+                onClick = {
+                    if (app.frictionDial == AppDial.MOVE) impactFlashId++
+                    onAppClick(app)
+                },
                 onLongClick = { onAppLongClick(app) }
             )
-            .pointerInput(app) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = {
-                        dragState.draggedApp = app
-                        dragState.dragOffset = Offset.Zero
-                        dragState.target = null
-                        dragState.targetEnteredAt = SystemClock.uptimeMillis()
-                    },
-                    onDrag = { change, dragAmount ->
-                        dragState.dragOffset += dragAmount
-                        updateDropTarget()
-                        change.consume()
-                    },
-                    onDragEnd = { finishDrag() },
-                    onDragCancel = { dragState.reset() }
-                )
+            .pointerInput(app, isPinned) {
+                // Pins stay rooted during a session. A Move app can still be dropped
+                // directly on one to make a folder at the pin's existing cell.
+                if (!isPinned) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = {
+                            dragState.draggedApp = app
+                            dragState.dragOffset = Offset.Zero
+                            dragState.target = null
+                            dragState.targetEnteredAt = SystemClock.uptimeMillis()
+                        },
+                        onDrag = { change, dragAmount ->
+                            dragState.dragOffset += dragAmount
+                            updateDropTarget()
+                            change.consume()
+                        },
+                        onDragEnd = { finishDrag() },
+                        onDragCancel = { dragState.reset() }
+                    )
+                }
             }
     ) {
         ScrambleTile(
@@ -417,6 +454,7 @@ private fun AppGridTile(
             showLockBadge = isGated && entry.placement.zone != Zone.HOT,
             hasNotificationDot = packagesWithUnread.contains(app.packageName),
             isDropTarget = isTarget,
+            impactFlash = impactFlash,
             dropHint = if (isTarget) {
                 if (folderHintReady) "Release for folder" else "Swap · hold for folder"
             } else null
@@ -428,6 +466,7 @@ private fun AppGridTile(
 private fun HomeFolderTile(
     folder: HomeFolder,
     apps: List<AppInfo>,
+    iconPack: String,
     iconPackPackage: String,
     cellHeight: Dp,
     onClick: () -> Unit,
@@ -454,10 +493,10 @@ private fun HomeFolderTile(
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                apps.take(2).forEach { MiniAppIcon(it, 26.dp, iconPackPackage) }
+                apps.take(2).forEach { MiniAppIcon(it, 26.dp, iconPack, iconPackPackage) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                apps.drop(2).take(2).forEach { MiniAppIcon(it, 26.dp, iconPackPackage) }
+                apps.drop(2).take(2).forEach { MiniAppIcon(it, 26.dp, iconPack, iconPackPackage) }
             }
             Text(
                 text = folder.name,
@@ -472,20 +511,22 @@ private fun HomeFolderTile(
 }
 
 @Composable
-private fun MiniAppIcon(app: AppInfo, size: Dp, iconPackPackage: String) {
+private fun MiniAppIcon(app: AppInfo, size: Dp, iconPack: String, iconPackPackage: String) {
     val icon = rememberAppIcon(app, iconPackPackage)
+    val shape = appIconShape(iconPack)
     if (icon != null) {
         Image(
             bitmap = icon,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(size)
+            modifier = Modifier.size(size).clip(shape)
         )
     } else {
         Box(
             Modifier
                 .size(size)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, ScrambleShapes.extraSmall)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
         )
     }
 }

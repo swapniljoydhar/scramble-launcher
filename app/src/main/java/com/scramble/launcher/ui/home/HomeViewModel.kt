@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -72,7 +74,6 @@ class HomeViewModel(
         val iconPack: String = "",
         val iconPackPackage: String = "",
         val dockApps: List<AppInfo> = emptyList(),
-        val drawerGesture: SessionManager.DrawerGesture = SessionManager.DrawerGesture.SWIPE_UP,
         val handedness: GeometryEngine.Handedness = GeometryEngine.Handedness.RIGHT,
         val pageCount: Int = 1
     )
@@ -125,7 +126,6 @@ class HomeViewModel(
                 prefs.iconPackPackage,
                 prefs.dockApps,
                 prefs.grayscaleEnabled,
-                prefs.drawerGesture,
                 prefs.handedness,
                 appRepository.packagesWithUnreadNotifications,
                 _folders,
@@ -146,7 +146,10 @@ class HomeViewModel(
 
     // --- placement pipeline -------------------------------------------------
 
+    // This fan-in pipeline includes placement generation, list sorting, and preference
+    // assembly. Keep all of it off Main so a session seed never stalls pager input.
     private suspend fun runPipelineAndAssemble() = pipelineMutex.withLock {
+        withContext(Dispatchers.Default) {
         val seed = sessionSeed.value
         val apps = appRepository.personalApps.first()
         val anchors = appRepository.anchors.first()
@@ -180,12 +183,18 @@ class HomeViewModel(
             val engine = app.getGeometryEngine()
             val anchorPackages = anchors.map { it.packageName }.toSet()
             val oldAnchorPositions = appRepository.getPlacementsForPackages(anchorPackages.toList())
-            val raw = engine.generatePlacements(
-                apps.map { it.packageName },
-                anchors.map { it.packageName },
-                engine.computeZones(metrics),
-                seed
-            )
+            val allPackages = apps.map { it.packageName }
+            val anchorPackagesInOrder = anchors.map { it.packageName }
+            val raw = if (appRepository.hasAnyPlacements()) {
+                engine.generatePlacements(
+                    allPackages,
+                    anchorPackagesInOrder,
+                    engine.computeZones(metrics),
+                    seed
+                )
+            } else {
+                engine.generateFamiliarPlacements(allPackages, anchorPackagesInOrder, seed)
+            }
             val preserved =
                 PlacementOps.preserveAnchorPositions(raw, anchorPackages, oldAnchorPositions, seed)
             val withFolders = PlacementOps.reserveFolderCells(preserved, folders)
@@ -240,7 +249,8 @@ class HomeViewModel(
         // 6. First-run dock defaults.
         if (apps.isNotEmpty()) prefs.initializeDockAppsIfMissing(DefaultDockApps.select(apps))
 
-        assemble(seed, apps, anchors, placements, folders, hidden, overrides, generated)
+            assemble(seed, apps, anchors, placements, folders, hidden, overrides, generated)
+        }
     }
 
     private suspend fun assemble(
@@ -286,7 +296,6 @@ class HomeViewModel(
             iconPackPackage = prefs.iconPackPackage.first(),
             timeUse24h = prefs.timeUse24h.first(),
             dockApps = dockPackageNames.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } },
-            drawerGesture = prefs.drawerGesture.first(),
             handedness = prefs.handedness.first(),
             pageCount = maxOf(appPageCount, savedPageCount, folderPageCount)
         )
@@ -365,6 +374,18 @@ class HomeViewModel(
             } + folder
         )
         return folder
+    }
+
+    fun moveFolderToPage(folderId: String, targetPage: Int): HomeFolder? {
+        val snapshot = _state.value
+        val folder = snapshot.folders.firstOrNull { it.id == folderId } ?: return null
+        val destination = targetPage.coerceAtLeast(0)
+        if (folder.page == destination) return folder
+        val cell = firstFreeFolderCell(destination, snapshot.effectivePlacements, snapshot.folders, folder)
+            ?: return null
+        val moved = folder.copy(page = destination, row = cell.first, col = cell.second)
+        updateFolders(snapshot.folders.map { if (it.id == folderId) moved else it })
+        return moved
     }
 
     fun addAppToFolder(app: AppInfo, folder: HomeFolder) {

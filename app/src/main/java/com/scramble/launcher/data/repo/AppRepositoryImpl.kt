@@ -23,6 +23,7 @@ import com.scramble.launcher.domain.repo.AppRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -81,56 +82,58 @@ class AppRepositoryImpl(
     override val anchors: Flow<List<Anchor>> = prefs.anchors
 
     override suspend fun refreshApps() = refreshMutex.withLock {
-        LauncherActivityCatalog.invalidateAll()
-        // App updates can swap icons: the generation bump drops cached bitmaps and discards
-        // any in-flight load so nothing stale gets cached after a refresh.
-        AppIconCache.clear()
-        val profiles = userManager.userProfiles
-        val currentUser = android.os.Process.myUserHandle()
+        withContext(Dispatchers.IO) {
+            LauncherActivityCatalog.invalidateAll()
+            // App updates can swap icons: the generation bump drops cached bitmaps and discards
+            // any in-flight load so nothing stale gets cached after a refresh.
+            AppIconCache.clear()
+            val profiles = userManager.userProfiles
+            val currentUser = android.os.Process.myUserHandle()
 
-        for (profile in profiles) {
-            val isWorkProfile = profile != currentUser
-            val activities = LauncherActivityCatalog.getActivities(context, profile)
-            if (activities.isEmpty()) {
-                // A locked work profile can temporarily hide launchable activities.
-                // For an unlocked profile, an empty list is authoritative: remove
-                // stale entries for uninstalled or no-longer-launchable apps.
-                if (!retainCachedAppsForUnavailableProfile(
-                        isWorkProfile = isWorkProfile,
-                        isUnlocked = userManager.isUserUnlocked(profile),
-                        isQuietMode = userManager.isQuietModeEnabled(profile)
-                    )
-                ) {
-                    appDao.deleteProfileApps(isWorkProfile)
+            for (profile in profiles) {
+                val isWorkProfile = profile != currentUser
+                val activities = LauncherActivityCatalog.getActivities(context, profile)
+                if (activities.isEmpty()) {
+                    // A locked work profile can temporarily hide launchable activities.
+                    // For an unlocked profile, an empty list is authoritative: remove
+                    // stale entries for uninstalled or no-longer-launchable apps.
+                    if (!retainCachedAppsForUnavailableProfile(
+                            isWorkProfile = isWorkProfile,
+                            isUnlocked = userManager.isUserUnlocked(profile),
+                            isQuietMode = userManager.isQuietModeEnabled(profile)
+                        )
+                    ) {
+                        appDao.deleteProfileApps(isWorkProfile)
+                    }
+                    continue
                 }
-                continue
+
+                // The drawer presents one app entry per package and profile. Pick a
+                // stable launcher activity when a package exposes multiple aliases.
+                val profileApps = activities
+                    .groupBy { it.applicationInfo.packageName }
+                    .mapNotNull { (packageName, packageActivities) ->
+                        val activity = packageActivities.minWithOrNull(
+                            compareBy({ it.label.toString().trim().lowercase() }, { it.componentName.flattenToString() })
+                        ) ?: return@mapNotNull null
+                        val iconResource = activity.applicationInfo.icon
+                        AppEntity(
+                            packageName = packageName,
+                            label = activity.label.toString(),
+                            iconResource = iconResource.takeIf { it != 0 }?.let { "$packageName:$it" },
+                            componentName = activity.componentName.flattenToString(),
+                            isWorkProfile = isWorkProfile
+                        )
+                    }
+
+                val packageNames = profileApps.map { it.packageName }.distinct()
+                if (packageNames.isEmpty()) appDao.deleteProfileApps(isWorkProfile)
+                else appDao.deleteMissingApps(isWorkProfile, packageNames)
+                appDao.insertAll(profileApps)
             }
 
-            // The drawer presents one app entry per package and profile. Pick a
-            // stable launcher activity when a package exposes multiple aliases.
-            val profileApps = activities
-                .groupBy { it.applicationInfo.packageName }
-                .mapNotNull { (packageName, packageActivities) ->
-                    val activity = packageActivities.minWithOrNull(
-                        compareBy({ it.label.toString().trim().lowercase() }, { it.componentName.flattenToString() })
-                    ) ?: return@mapNotNull null
-                    val iconResource = activity.applicationInfo.icon
-                    AppEntity(
-                        packageName = packageName,
-                        label = activity.label.toString(),
-                        iconResource = iconResource.takeIf { it != 0 }?.let { "$packageName:$it" },
-                        componentName = activity.componentName.flattenToString(),
-                        isWorkProfile = isWorkProfile
-                    )
-                }
-
-            val packageNames = profileApps.map { it.packageName }.distinct()
-            if (packageNames.isEmpty()) appDao.deleteProfileApps(isWorkProfile)
-            else appDao.deleteMissingApps(isWorkProfile, packageNames)
-            appDao.insertAll(profileApps)
+            if (profiles.none { it != currentUser }) appDao.deleteProfileApps(true)
         }
-
-        if (profiles.none { it != currentUser }) appDao.deleteProfileApps(true)
     }
 
     override suspend fun getApp(packageName: String): AppInfo? {
@@ -152,6 +155,8 @@ class AppRepositoryImpl(
                 sessionSeed = entity.sessionSeed
             )
         }
+
+    override suspend fun hasAnyPlacements(): Boolean = placementDao.hasAnyPlacements()
 
     override suspend fun savePlacements(placements: List<Placement>, sessionSeed: Long) {
         val entities = placements.map { p ->

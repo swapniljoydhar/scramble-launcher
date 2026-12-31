@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,8 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,23 +31,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.domain.model.AppInfo
-import com.scramble.launcher.ui.components.GlyphDrawer
+import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.ui.components.rememberAppIcon
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleMotion
 import com.scramble.launcher.ui.theme.ScrambleShapes
 import com.scramble.launcher.ui.theme.SquircleShape
+import com.scramble.launcher.ui.theme.appIconShape
+import kotlinx.coroutines.delay
 
 /**
- * The dock: one glass tray holding the five pinned apps and the drawer button. The drawer
- * glyph is a drawn 3×3 dot grid — the product's own mark, not a stock grid icon.
+ * The dock: one glass tray for familiar app shortcuts. Swipe up anywhere to open the drawer.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -56,10 +55,10 @@ fun Dock(
     packagesWithUnread: Set<String>,
     iconSizeDp: Int,
     iconPack: String,
-    iconPackPackage: String,
-    onOpenDrawer: () -> Unit
+    iconPackPackage: String
 ) {
     val glass = LocalScrambleGlass.current
+    val animatorScale = ScrambleMotion.animatorScale()
     val trayShape = SquircleShape(28.dp)
     // One size for the same icon everywhere: the dock used to render icons at 72% of
     // the home tile's, so the same app showed in two sizes on one screen. Both now
@@ -94,26 +93,12 @@ fun Dock(
                     app = app,
                     iconSize = iconSize,
                     hitSize = hitSize.dp,
+                    animatorScale = animatorScale,
                     iconPack = iconPack,
                     iconPackPackage = iconPackPackage,
                     hasNotificationDot = packagesWithUnread.contains(app.packageName),
                     onAppClick = { onAppClick(app) },
                     onAppLongClick = { onAppLongClick(app) }
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "App drawer"
-                        role = Role.Button
-                    }
-                    .clickable(onClick = onOpenDrawer),
-                contentAlignment = Alignment.Center
-            ) {
-                GlyphDrawer(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -132,6 +117,7 @@ private fun DockIconSlot(
     app: AppInfo,
     iconSize: Dp,
     hitSize: Dp,
+    animatorScale: Float,
     iconPack: String,
     iconPackPackage: String,
     hasNotificationDot: Boolean,
@@ -140,14 +126,27 @@ private fun DockIconSlot(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    var impactFlash by remember(app.packageName) { mutableStateOf(false) }
+    var impactFlashId by remember(app.packageName) { mutableStateOf(0) }
+    LaunchedEffect(impactFlashId) {
+        if (impactFlashId > 0) {
+            impactFlash = true
+            delay(ScrambleMotion.duration(ScrambleMotion.FLASH_MS, animatorScale).toLong())
+            impactFlash = false
+        }
+    }
     val dockScaleX by animateFloatAsState(
         targetValue = if (isPressed) ScrambleMotion.PRESS_SCALE_X else 1f,
-        animationSpec = if (isPressed) ScrambleMotion.PRESS_SPRING else ScrambleMotion.RELEASE_SPRING,
+        animationSpec = if (animatorScale == 0f) androidx.compose.animation.core.tween(0)
+        else if (isPressed) ScrambleMotion.pressSpring(animatorScale)
+        else ScrambleMotion.releaseSpring(animatorScale),
         label = "dockScaleX"
     )
     val dockScaleY by animateFloatAsState(
         targetValue = if (isPressed) ScrambleMotion.PRESS_SCALE_Y else 1f,
-        animationSpec = if (isPressed) ScrambleMotion.PRESS_SPRING else ScrambleMotion.RELEASE_SPRING,
+        animationSpec = if (animatorScale == 0f) androidx.compose.animation.core.tween(0)
+        else if (isPressed) ScrambleMotion.pressSpring(animatorScale)
+        else ScrambleMotion.releaseSpring(animatorScale),
         label = "dockScaleY"
     )
     Box(
@@ -156,7 +155,10 @@ private fun DockIconSlot(
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null, // the squash IS the feedback; no stock ripple on glass
-                onClick = onAppClick,
+                onClick = {
+                    if (app.frictionDial == AppDial.MOVE) impactFlashId++
+                    onAppClick()
+                },
                 onLongClick = onAppLongClick
             ),
         contentAlignment = Alignment.Center
@@ -174,7 +176,8 @@ private fun DockIconSlot(
                 size = iconSize,
                 iconPack = iconPack,
                 iconPackPackage = iconPackPackage,
-                hasNotificationDot = hasNotificationDot
+                hasNotificationDot = hasNotificationDot,
+                impactFlash = impactFlash
             )
         }
     }
@@ -186,15 +189,12 @@ private fun DockIcon(
     size: Dp,
     iconPack: String,
     iconPackPackage: String,
-    hasNotificationDot: Boolean
+    hasNotificationDot: Boolean,
+    impactFlash: Boolean
 ) {
     val glass = LocalScrambleGlass.current
     val icon = rememberAppIcon(app, iconPackPackage)
-    val iconShape: Shape? = when (iconPack) {
-        "round" -> CircleShape
-        "squircle" -> androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
-        else -> null
-    }
+    val iconShape = appIconShape(iconPack)
     Box(modifier = Modifier.size(size)) {
         if (icon != null) {
             Image(
@@ -203,7 +203,7 @@ private fun DockIcon(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (iconShape == null) Modifier else Modifier.clip(iconShape))
+                    .clip(iconShape)
             )
         } else {
             Box(
@@ -219,6 +219,13 @@ private fun DockIcon(
                     .size(7.dp)
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
                     .border(1.dp, glass.hairline, CircleShape)
+            )
+        }
+        if (impactFlash) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), iconShape)
             )
         }
     }

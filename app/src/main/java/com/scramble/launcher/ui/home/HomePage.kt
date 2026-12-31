@@ -40,6 +40,7 @@ fun HomePage(
     state: HomeViewModel.HomeUiState,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    onSettingsLongPress: () -> Unit,
     onCreateFolder: (AppInfo, AppInfo) -> Unit,
     onReorderApps: (AppInfo, AppInfo) -> Unit,
     onMoveApp: (AppInfo, Int, Int, Int) -> Unit,
@@ -52,7 +53,8 @@ fun HomePage(
     widgetPages: Map<Int, Int>,
     widgetProviders: Map<Int, AppWidgetProviderInfo>,
     widgetController: WidgetHostController,
-    onRemoveWidget: (Int) -> Unit
+    onRemoveWidget: (Int) -> Unit,
+    onMoveWidget: (Int, Int) -> Unit
 ) {
     val isAnchorPage = page == 0
     val zone = if (isAnchorPage) Zone.HOT else Zone.COLD
@@ -74,10 +76,12 @@ fun HomePage(
                         WidgetHost(
                             widgetId = widgetId,
                             controller = widgetController,
+                            page = widgetPages[widgetId] ?: page,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(180.dp),
-                            onRemove = { onRemoveWidget(widgetId) }
+                            onRemove = { onRemoveWidget(widgetId) },
+                            onMoveToPage = { targetPage -> onMoveWidget(widgetId, targetPage) }
                         )
                     }
                 }
@@ -100,6 +104,7 @@ fun HomePage(
                 grayscaleEnabled = state.grayscaleEnabled,
                 onAppClick = onAppClick,
                 onAppLongClick = onAppLongClick,
+                onEmptyLongClick = onSettingsLongPress,
                 onCreateFolder = onCreateFolder,
                 onReorderApps = onReorderApps,
                 onMoveApp = onMoveApp,

@@ -1,14 +1,20 @@
 package com.scramble.launcher.ui.theme
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * Motion primitives for Scramble Launcher. Every duration here honors the system
@@ -33,6 +39,7 @@ object ScrambleMotion {
 
     /** The primary curve: fast start, long calm settle. */
     val Easing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val FINISHER_EASING: Easing = CubicBezierEasing(0.15f, 0.72f, 0.18f, 1f)
 
     /** Release settle: slight overshoot then calm — the follow-through spring. */
     val RELEASE_SPRING: SpringSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 900f)
@@ -87,19 +94,46 @@ object ScrambleMotion {
     @Composable
     fun animatorScale(): Float {
         val context = LocalContext.current
-        return remember(context) {
-            runCatching {
-                Settings.Global.getFloat(
-                    context.contentResolver,
-                    Settings.Global.ANIMATOR_DURATION_SCALE,
-                    1f
-                ).coerceIn(0f, 2f)
-            }.getOrDefault(1f)
+        val scale = remember(context) { mutableFloatStateOf(readAnimatorScale(context)) }
+        DisposableEffect(context) {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    scale.floatValue = readAnimatorScale(context)
+                }
+            }
+            context.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                observer
+            )
+            scale.floatValue = readAnimatorScale(context)
+            onDispose { context.contentResolver.unregisterContentObserver(observer) }
         }
+        return scale.floatValue
     }
 
+    private fun readAnimatorScale(context: android.content.Context): Float = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ).coerceIn(0f, 10f)
+    }.getOrDefault(1f)
+
     @Composable
-    fun scaled(ms: Int): Int = (ms * animatorScale()).toInt().coerceAtLeast(1)
+    fun scaled(ms: Int): Int = duration(ms, animatorScale())
+
+    fun duration(ms: Int, scale: Float): Int = (ms.coerceAtLeast(0) * scale).roundToInt()
+
+    fun releaseSpring(scale: Float): SpringSpec<Float> = spring(
+        dampingRatio = 0.78f,
+        stiffness = if (scale <= 0f) 1_000_000f else 900f / (scale * scale).coerceAtLeast(0.01f)
+    )
+
+    fun pressSpring(scale: Float): SpringSpec<Float> = spring(
+        dampingRatio = 1f,
+        stiffness = if (scale <= 0f) 1_000_000f else 2_000f / (scale * scale).coerceAtLeast(0.01f)
+    )
 
     // ------------------------------------------------------------- 6. shake
 

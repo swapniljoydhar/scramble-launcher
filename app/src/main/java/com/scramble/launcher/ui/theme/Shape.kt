@@ -1,11 +1,13 @@
 package com.scramble.launcher.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -89,3 +91,10 @@ val ScrambleShapes = Shapes(
 
 /** The signature tile silhouette. */
 val TileSquircle: Shape = SquircleShape(18.dp)
+
+/** One icon silhouette across the grid, dock, drawer, and settings previews. */
+fun appIconShape(iconPack: String): Shape = when (iconPack) {
+    "round" -> CircleShape
+    "square" -> RectangleShape
+    else -> SquircleShape(14.dp)
+}

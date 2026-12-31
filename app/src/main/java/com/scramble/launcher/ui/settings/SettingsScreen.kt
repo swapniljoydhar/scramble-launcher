@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,9 +47,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.scramble.launcher.data.icons.IconPackInfo
 import com.scramble.launcher.data.icons.IconPackManager
-import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.geometry.SessionManager.SessionMode
 import com.scramble.launcher.domain.model.AppDial
+import com.scramble.launcher.domain.model.AppInfo
+import com.scramble.launcher.domain.model.SocialMediaPolicy
 import com.scramble.launcher.data.prefs.PreferencesRepository
 import com.scramble.launcher.domain.quiet.QuietEligibility
 import com.scramble.launcher.ui.components.GlyphBellOff
@@ -59,7 +61,6 @@ import com.scramble.launcher.ui.components.GlyphContrast
 import com.scramble.launcher.ui.components.GlyphDock
 import com.scramble.launcher.ui.components.GlyphIcons
 import com.scramble.launcher.ui.components.GlyphPause
-import com.scramble.launcher.ui.components.GlyphSwipe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -100,6 +101,20 @@ fun SettingsScreen(
     var showIconPackPicker by remember { mutableStateOf(false) }
     var showStatsDetail by remember { mutableStateOf(false) }
     var showFrictionManager by remember { mutableStateOf(false) }
+    var frictionPreviewDial by remember { mutableStateOf(AppDial.ASK) }
+    var socialPinApp by remember { mutableStateOf<AppInfo?>(null) }
+    var socialPinStep by remember { mutableStateOf(0) }
+    var socialPinAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    fun requestPin(app: AppInfo, action: () -> Unit) {
+        if (SocialMediaPolicy.requiresPinConfirmation(app)) {
+            socialPinApp = app
+            socialPinStep = 1
+            socialPinAction = action
+        } else {
+            action()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -155,7 +170,7 @@ fun SettingsScreen(
 
                 SettingsGroup(
                     title = "Home",
-                    footer = "Pinned apps never move. The dock keeps up to five apps beside the drawer button."
+                    footer = "Pinned apps stay in place and open right away. Your dock keeps the apps you use most."
                 ) {
                     state.anchors.forEachIndexed { index, anchor ->
                         val app = state.apps.find { it.packageName == anchor.packageName }
@@ -190,32 +205,18 @@ fun SettingsScreen(
                 }
 
                 SettingsGroup(
-                    title = "App drawer",
-                    footer = "Swipe-up and the dock button always work. Edge swipe adds a thumb-side shortcut."
-                ) {
-                    SettingsSwitchRow(
-                        title = "Edge swipe",
-                        checked = state.drawerGesture == DrawerGesture.CUSTOM_EDGE,
-                        // The old switch could only ever turn on; off restores swipe-up.
-                        onCheckedChange = {
-                            viewModel.setDrawerGesture(
-                                if (it) DrawerGesture.CUSTOM_EDGE else DrawerGesture.SWIPE_UP
-                            )
-                        },
-                        leading = { GlyphSwipe(chipTint, Modifier.size(18.dp)) },
-                        divider = false
-                    )
-                }
-
-                SettingsGroup(
                     title = "Pauses",
-                    footer = "Anchor stays put and skips the pause · Move reshuffles each session · Ask pauses before opening · Maze is the hardest pause."
+                    footer = "Pin stays put and opens now. Move opens now and changes place next session. Ask adds a short pause. Maze adds a pattern to trace."
                 ) {
                     SettingsNavRow(
-                        title = "App pause rules",
+                        title = "Choose what each app does",
                         value = "${state.apps.size} apps",
                         leading = { GlyphPause(chipTint, Modifier.size(18.dp)) },
                         onClick = { showFrictionManager = true }
+                    )
+                    FrictionPreview(
+                        selected = frictionPreviewDial,
+                        onSelect = { frictionPreviewDial = it }
                     )
                     SettingsSwitchRow(
                         title = "Dim paused apps",
@@ -289,6 +290,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
                         )
+                        DigestPreviewCard(use24Hour = state.timeUse24h)
                     }
                 }
 
@@ -342,7 +344,7 @@ fun SettingsScreen(
                     val packLabel = installedIconPacks.firstOrNull {
                         it.packageName == state.iconPackPackage
                     }?.label
-                    val styleLabel = state.iconPack.ifBlank { "System default shape" }
+                    val styleLabel = state.iconPack.ifBlank { "Squircle" }
                     val summary = when {
                         state.iconPackPackage.isBlank() -> styleLabel
                         packLabel != null -> "$packLabel · $styleLabel"
@@ -465,7 +467,14 @@ fun SettingsScreen(
             anchors = state.anchors,
             iconPack = state.iconPack,
             iconPackPackage = state.iconPackPackage,
-            onDialChange = viewModel::setDial,
+            onDialChange = { packageName, dial ->
+                val app = state.apps.firstOrNull { it.packageName == packageName }
+                if (dial == AppDial.ANCHOR && app != null && app.frictionDial != AppDial.ANCHOR) {
+                    requestPin(app) { viewModel.setDial(packageName, dial) }
+                } else {
+                    viewModel.setDial(packageName, dial)
+                }
+            },
             onDismiss = { showFrictionManager = false }
         )
     }
@@ -479,7 +488,7 @@ fun SettingsScreen(
             iconPackPackage = state.iconPackPackage,
             onAppSelected = { app ->
                 showAnchorPicker = false
-                viewModel.addAnchor(app.packageName)
+                requestPin(app) { viewModel.addAnchor(app.packageName) }
             },
             onDismiss = { showAnchorPicker = false }
         )
@@ -510,6 +519,44 @@ fun SettingsScreen(
         StatsSheet(
             stats = state.stats,
             onDismiss = { showStatsDetail = false }
+        )
+    }
+
+    socialPinApp?.let { app ->
+        val explanation = when (socialPinStep) {
+            1 -> "Pinning skips Scramble's pause and keeps ${app.label} on your home screen."
+            2 -> "It will open in one tap, even when you meant to avoid a scroll."
+            else -> "This is the last check. Pin ${app.label} and remove its pause?"
+        }
+        AlertDialog(
+            onDismissRequest = {
+                socialPinApp = null
+                socialPinAction = null
+                socialPinStep = 0
+            },
+            title = { Text("Pin ${app.label}?") },
+            text = { Text("Check $socialPinStep of 3. $explanation") },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (socialPinStep >= 3) {
+                        socialPinAction?.invoke()
+                        socialPinApp = null
+                        socialPinAction = null
+                        socialPinStep = 0
+                    } else {
+                        socialPinStep += 1
+                    }
+                }) {
+                    Text(if (socialPinStep >= 3) "Pin anyway" else "Continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    socialPinApp = null
+                    socialPinAction = null
+                    socialPinStep = 0
+                }) { Text("Keep the pause") }
+            }
         )
     }
 }

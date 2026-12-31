@@ -10,8 +10,8 @@
     <string name="onboarding_anchors_subtitle">These stay pinned and never move</string>
     <string name="onboarding_anchors_suggested">Suggested for you</string>
     <string name="onboarding_gesture_title">How do you open the app drawer?</string>
-    <string name="onboarding_gesture_body">Swipe up anywhere near the bottom edge, or tap the dock\'s drawer button.</string>
-    <string name="onboarding_gesture_note">You can add an edge-swipe shortcut later in Settings.</string>
+    <string name="onboarding_gesture_body">Swipe up from anywhere on your home screen to see your apps.</string>
+    <string name="onboarding_gesture_note">Type a few letters to find an app right away.</string>
     <string name="onboarding_preset_title">Choose your friction level</string>
     <string name="onboarding_preset_body">Presets dial friction for the apps that pull you back most. You can change every app later in Settings.</string>
     <string name="onboarding_home_role_note">Finishing asks Android to make Scramble your home screen. You can change that anytime.</string>

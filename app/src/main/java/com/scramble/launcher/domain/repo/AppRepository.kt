@@ -18,6 +18,7 @@ interface AppRepository {
 
     /** Batch placement lookup: one query for many packages instead of one per caller. */
     suspend fun getPlacementsForPackages(packageNames: List<String>): Map<String, Placement>
+    suspend fun hasAnyPlacements(): Boolean
     suspend fun savePlacements(placements: List<Placement>, sessionSeed: Long)
     fun placementsForSeed(seed: Long): Flow<List<Placement>>
 

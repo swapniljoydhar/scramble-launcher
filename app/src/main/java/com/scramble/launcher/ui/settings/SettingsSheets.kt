@@ -131,17 +131,17 @@ fun FrictionSheet(
     val anchorsFull = anchors.size >= PreferencesRepository.MAX_ANCHORS
     ScrambleSheet(onDismiss = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            SheetTitle("App friction")
+            SheetTitle("Choose how this app behaves")
             SheetSearchField(searchQuery) { searchQuery = it }
             Text(
-                text = "Anchor stays put and skips the pause · Move reshuffles each session · Ask pauses before opening · Maze is the hardest pause.",
+                text = "Pin stays put and opens now. Move opens now, then changes place next session. Ask adds a short pause. Maze asks you to trace a pattern.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )
             if (anchorsFull) {
                 Text(
-                    text = "Anchor slots full (${anchors.size}/${PreferencesRepository.MAX_ANCHORS}). Free a slot under Anchors to pin more apps.",
+                    text = "Pinned apps are full (${anchors.size}/${PreferencesRepository.MAX_ANCHORS}). Unpin one under Home to pin another.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -193,7 +193,7 @@ fun AnchorPickerSheet(
     }
     ScrambleSheet(onDismiss = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            SheetTitle("Add anchor")
+        SheetTitle("Pin an app")
             SheetSearchField(searchQuery) { searchQuery = it }
             if (filteredApps.isEmpty()) {
                 EmptySheetText(if (availableApps.isEmpty()) "Loading apps…" else "No matching apps")
@@ -232,7 +232,7 @@ fun DockPickerSheet(
         Column(modifier = Modifier.fillMaxWidth()) {
             SheetTitle("Home dock")
             Text(
-                text = "Select up to five. The drawer button stays in the dock.",
+                text = "Choose the apps you want within easy reach.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -291,10 +291,9 @@ fun IconSheet(
     onDismiss: () -> Unit
 ) {
     val builtInPacks = listOf(
-        "System default" to "",
+        "Squircle (recommended)" to "squircle",
         "Round" to "round",
         "Square" to "square",
-        "Squircle" to "squircle"
     )
     ScrambleSheet(onDismiss = onDismiss) {
         Column(
@@ -314,7 +313,7 @@ fun IconSheet(
                 builtInPacks.forEach { (label, pack) ->
                     SelectRow(
                         label = label,
-                        selected = currentPack == pack,
+                        selected = currentPack.ifBlank { "squircle" } == pack,
                         onClick = { onShapeSelected(pack) }
                     )
                 }

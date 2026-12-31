@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -63,6 +64,22 @@ fun GateBottomSheet(
     onDismiss: () -> Unit = {}
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
+    val animatorScale = ScrambleMotion.animatorScale()
+    val finisherProgress = remember { Animatable(0f) }
+    LaunchedEffect(state.status) {
+        if (state.status == GateStatus.MazeUnlock) {
+            finisherProgress.snapTo(0f)
+            finisherProgress.animateTo(
+                1f,
+                tween(
+                    ScrambleMotion.duration(ScrambleMotion.FINISHER_MS, animatorScale),
+                    easing = ScrambleMotion.FINISHER_EASING
+                )
+            )
+        } else {
+            finisherProgress.snapTo(0f)
+        }
+    }
 
     var reasonValue by remember { mutableStateOf(TextFieldValue(text = state.reasonInput)) }
     var headerTapCount by remember { mutableStateOf(0) }
@@ -72,7 +89,10 @@ fun GateBottomSheet(
     val shakeX = remember { Animatable(0f) }
     LaunchedEffect(state.shakeCounter) {
         if (state.shakeCounter > 0) {
-            val stepMs = ScrambleMotion.SHAKE_MS / ScrambleMotion.SHAKE_SAMPLES.size
+            val stepMs = ScrambleMotion.duration(
+                ScrambleMotion.SHAKE_MS / ScrambleMotion.SHAKE_SAMPLES.size,
+                animatorScale
+            )
             for (sample in ScrambleMotion.SHAKE_SAMPLES) {
                 shakeX.animateTo(sample, tween(stepMs, easing = ScrambleMotion.Easing))
             }
@@ -86,7 +106,7 @@ fun GateBottomSheet(
         val tile = state.flashTile
         if (tile >= 0) {
             flashedTile = tile
-            delay(ScrambleMotion.FLASH_MS.toLong())
+            delay(ScrambleMotion.duration(ScrambleMotion.FLASH_MS, animatorScale).toLong())
             flashedTile = -1
         }
     }
@@ -95,7 +115,7 @@ fun GateBottomSheet(
     val aborted = state.status == GateStatus.Aborted
     val checkScale by animateFloatAsState(
         targetValue = if (aborted) 1f else 0.4f,
-        animationSpec = ScrambleMotion.RELEASE_SPRING,
+        animationSpec = if (animatorScale == 0f) tween(0) else ScrambleMotion.releaseSpring(animatorScale),
         label = "abortCheck"
     )
 
@@ -243,7 +263,20 @@ fun GateBottomSheet(
                 }
             }
 
-            if (state.status == GateStatus.Active && state.mazeStepsTotal > 0) {
+            if (state.status == GateStatus.MazeUnlock) {
+                CircularProgressIndicator(
+                    progress = { finisherProgress.value },
+                    modifier = Modifier.size(42.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeWidth = 4.dp
+                )
+                Text(
+                    text = "One last moment",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (state.status == GateStatus.Active && state.mazeStepsTotal > 0) {
                 // --- MAZE: trace the rings. The lit tile is the next ring; wrong taps
                 // shake the sheet and restart the sequence. No timer, no chips — the
                 // sequence IS the pause.

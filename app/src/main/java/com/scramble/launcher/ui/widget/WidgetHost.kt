@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
@@ -96,8 +100,10 @@ class WidgetHostController(private val context: Context) {
 fun WidgetHost(
     widgetId: Int,
     controller: WidgetHostController,
+    page: Int,
     modifier: Modifier = Modifier,
-    onRemove: () -> Unit = {}
+    onRemove: () -> Unit = {},
+    onMoveToPage: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     var hostView by remember(widgetId) { mutableStateOf<AppWidgetHostView?>(null) }
@@ -115,22 +121,64 @@ fun WidgetHost(
             AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
             // Quiet removal affordance: a small glass circle, theme-aware — not a floating
             // stock button shouting over the widget.
-            Box(
+            androidx.compose.foundation.layout.Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(28.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), CircleShape)
-                    .clickable(onClick = onRemove),
-                contentAlignment = Alignment.Center
+                    .padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Remove widget",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
+                WidgetAction(
+                    description = "Move widget to previous page",
+                    enabled = page > 0,
+                    icon = Icons.Filled.ChevronLeft,
+                    onClick = { onMoveToPage(page - 1) }
+                )
+                androidx.compose.material3.Text(
+                    text = "${page + 1}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), CircleShape)
+                        .padding(horizontal = 7.dp, vertical = 5.dp)
+                )
+                WidgetAction(
+                    description = "Move widget to next page",
+                    enabled = true,
+                    icon = Icons.Filled.ChevronRight,
+                    onClick = { onMoveToPage(page + 1) }
+                )
+                WidgetAction(
+                    description = "Remove widget",
+                    enabled = true,
+                    icon = Icons.Filled.Close,
+                    onClick = onRemove
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun WidgetAction(
+    description: String,
+    enabled: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .padding(2.dp)
+            .size(30.dp)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.84f), CircleShape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.45f),
+                    modifier = Modifier.size(18.dp)
+                )
     }
 }

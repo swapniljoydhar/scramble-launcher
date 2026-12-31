@@ -4,8 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.theme.ScrambleShapes
+import com.scramble.launcher.ui.theme.appIconShape
 
 /**
  * Compact app icon on a quiet rounded container, using the shared async icon loader.
@@ -28,14 +27,11 @@ fun AppIconChip(
     app: AppInfo,
     size: Dp,
     iconPackPackage: String,
-    iconPack: String = ""
+    iconPack: String = "",
+    impactFlash: Boolean = false
 ) {
     val icon = rememberAppIcon(app, iconPackPackage)
-    val shape: Shape = when (iconPack) {
-        "round" -> CircleShape
-        "squircle" -> RoundedCornerShape(28.dp)
-        else -> ScrambleShapes.small
-    }
+    val shape = appIconShape(iconPack)
     Box(
         modifier = Modifier
             .size(size)
@@ -50,6 +46,13 @@ fun AppIconChip(
                 modifier = Modifier
                     .size(size * 0.78f)
                     .clip(shape)
+            )
+        }
+        if (impactFlash) {
+            Box(
+                Modifier
+                    .size(size)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), shape)
             )
         }
     }

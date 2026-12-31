@@ -10,6 +10,24 @@ internal fun visibleHomeApps(apps: List<AppInfo>, hiddenPackages: Set<String>): 
 internal fun retainInstalledHiddenPackages(hiddenPackages: Set<String>, installedPackages: Set<String>): Set<String> =
     hiddenPackages.intersect(installedPackages)
 
+internal fun firstFreeFolderCell(
+    page: Int,
+    placements: List<Placement>,
+    folders: List<HomeFolder>,
+    movingFolder: HomeFolder
+): Pair<Int, Int>? {
+    val memberPackages = movingFolder.packageNames.toSet()
+    val occupied = mutableSetOf<Int>()
+    placements.asSequence()
+        .filter { it.page == page && it.packageName !in memberPackages }
+        .forEach { occupied += it.row.coerceIn(0, 4) * 4 + it.col.coerceIn(0, 3) }
+    folders.asSequence()
+        .filter { it.id != movingFolder.id && it.page == page }
+        .forEach { occupied += it.row.coerceIn(0, 4) * 4 + it.col.coerceIn(0, 3) }
+
+    return (0 until 20).firstOrNull { it !in occupied }?.let { it / 4 to it % 4 }
+}
+
 internal sealed interface HomeGridEntry {
     val row: Int
     val col: Int

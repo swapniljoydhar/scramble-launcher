@@ -63,6 +63,17 @@ class HomeGridOrderTest {
         assertEquals(setOf("hidden"), retainInstalledHiddenPackages(setOf("hidden", "removed"), setOf("hidden", "first")))
     }
 
+    @Test
+    fun movingFolderUsesFirstFreeCellAndIgnoresItsOwnMembers() {
+        val folder = HomeFolder("folder", "Folder", listOf("member"), page = 0, row = 0, col = 0)
+        val placements = listOf(
+            placement("member", 0, 0).copy(page = 2),
+            placement("occupied", 0, 0).copy(page = 2)
+        )
+
+        assertEquals(0 to 1, firstFreeFolderCell(2, placements, emptyList(), folder))
+    }
+
     private fun app(packageName: String) = AppInfo(packageName, packageName, null, null)
 
     private fun placement(packageName: String, row: Int, col: Int) =
