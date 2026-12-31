@@ -5,6 +5,7 @@
         <activity
             android:name="com.scramble.launcher.NotificationTestLauncherActivity"
             android:exported="true"
+            android:process=":notifier"
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
