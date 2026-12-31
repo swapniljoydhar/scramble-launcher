@@ -121,6 +121,10 @@ class QuietModeNotificationE2ETest {
                 preferences.setDial(testPackage, oldDial ?: AppDial.MOVE)
                 if (!oldQuietEnabled) DigestWorker.cancelDigestWorkers(targetContext)
                 if (!oldListenerAccess) setNotificationListenerAccess(instrumentation, listenerComponent, false)
+                targetContext.startActivity(
+                    Intent(targetContext, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                )
             }
         }
     }
