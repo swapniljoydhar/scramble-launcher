@@ -1,11 +1,14 @@
 package com.scramble.launcher.ui.home
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,11 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +39,7 @@ import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.components.GlyphDrawer
 import com.scramble.launcher.ui.components.rememberAppIcon
 import com.scramble.launcher.ui.theme.LocalScrambleGlass
+import com.scramble.launcher.ui.theme.ScrambleMotion
 import com.scramble.launcher.ui.theme.ScrambleShapes
 import com.scramble.launcher.ui.theme.SquircleShape
 
@@ -83,23 +90,16 @@ fun Dock(
             verticalAlignment = Alignment.CenterVertically
         ) {
             apps.take(5).forEach { app ->
-                Box(
-                    modifier = Modifier
-                        .size(hitSize.dp)
-                        .combinedClickable(
-                            onClick = { onAppClick(app) },
-                            onLongClick = { onAppLongClick(app) }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    DockIcon(
-                        app = app,
-                        size = iconSize,
-                        iconPack = iconPack,
-                        iconPackPackage = iconPackPackage,
-                        hasNotificationDot = packagesWithUnread.contains(app.packageName)
-                    )
-                }
+                DockIconSlot(
+                    app = app,
+                    iconSize = iconSize,
+                    hitSize = hitSize.dp,
+                    iconPack = iconPack,
+                    iconPackPackage = iconPackPackage,
+                    hasNotificationDot = packagesWithUnread.contains(app.packageName),
+                    onAppClick = { onAppClick(app) },
+                    onAppLongClick = { onAppLongClick(app) }
+                )
             }
             Box(
                 modifier = Modifier
@@ -116,6 +116,66 @@ fun Dock(
                     modifier = Modifier.size(22.dp)
                 )
             }
+        }
+    }
+}
+
+/**
+ * One dock slot. 5. SQUASH & STRETCH: the icon compresses (scaleY 0.94, scaleX 1.04)
+ * on touch-down and springs back with a touch of overshoot on release (3.
+ * FOLLOW-THROUGH). The hitbox is the fixed outer Box — the art scales, the target
+ * never moves, so fat-finger taps land exactly where they looked.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DockIconSlot(
+    app: AppInfo,
+    iconSize: Dp,
+    hitSize: Dp,
+    iconPack: String,
+    iconPackPackage: String,
+    hasNotificationDot: Boolean,
+    onAppClick: () -> Unit,
+    onAppLongClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val dockScaleX by animateFloatAsState(
+        targetValue = if (isPressed) ScrambleMotion.PRESS_SCALE_X else 1f,
+        animationSpec = if (isPressed) ScrambleMotion.PRESS_SPRING else ScrambleMotion.RELEASE_SPRING,
+        label = "dockScaleX"
+    )
+    val dockScaleY by animateFloatAsState(
+        targetValue = if (isPressed) ScrambleMotion.PRESS_SCALE_Y else 1f,
+        animationSpec = if (isPressed) ScrambleMotion.PRESS_SPRING else ScrambleMotion.RELEASE_SPRING,
+        label = "dockScaleY"
+    )
+    Box(
+        modifier = Modifier
+            .size(hitSize)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null, // the squash IS the feedback; no stock ripple on glass
+                onClick = onAppClick,
+                onLongClick = onAppLongClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        val sx = dockScaleX
+        val sy = dockScaleY
+        Box(
+            modifier = Modifier.graphicsLayer {
+                scaleX = sx
+                scaleY = sy
+            }
+        ) {
+            DockIcon(
+                app = app,
+                size = iconSize,
+                iconPack = iconPack,
+                iconPackPackage = iconPackPackage,
+                hasNotificationDot = hasNotificationDot
+            )
         }
     }
 }

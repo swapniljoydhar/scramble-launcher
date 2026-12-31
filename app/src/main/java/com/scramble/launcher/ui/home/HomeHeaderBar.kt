@@ -66,11 +66,12 @@ fun HomeHeaderBar(
         }
     }
 
-    val greeting = when (now.hour) {
-        in 5..11 -> "Good morning"
-        in 12..17 -> "Good afternoon"
-        in 18..21 -> "Good evening"
-        else -> "Good night"
+    val greeting = when {
+        now.hour in 5..11 -> "Good morning"
+        now.hour in 12..16 -> "Good afternoon"
+        now.hour in 17..20 -> "Good evening"
+        now.hour in 21..23 || now.hour in 0..4 -> "Good night"
+        else -> "Good day"
     }
     val barShape = SquircleShape(24.dp)
     // The clock crossfades instead of being swapped in and out of the tree: the column

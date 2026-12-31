@@ -10,10 +10,12 @@ import com.scramble.launcher.domain.geometry.SessionManager.SessionMode
 import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
+import com.scramble.launcher.domain.quiet.QuietEligibility
 import com.scramble.launcher.domain.repo.AppRepository
 import com.scramble.launcher.service.DigestWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
@@ -54,16 +56,7 @@ fun modeDescription(mode: SessionMode): String = when (mode) {
     SessionMode.TIME_BASED -> "Time-based sessions (every 4 hours)"
 }
 
-fun isMessagingApp(app: AppInfo): Boolean {
-    return app.label.lowercase().contains("message") ||
-        app.label.lowercase().contains("sms") ||
-        app.label.lowercase().contains("chat") ||
-        app.packageName.lowercase().contains("message") ||
-        app.packageName.lowercase().contains("sms") ||
-        app.packageName.lowercase().contains("whatsapp") ||
-        app.packageName.lowercase().contains("telegram") ||
-        app.packageName.lowercase().contains("signal")
-}
+// Messaging detection lives in domain/quiet/QuietEligibility.kt
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val app: ScrambleApplication = application as ScrambleApplication
@@ -78,6 +71,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         loadData()
         viewModelScope.launch { appRepository.refreshApps() }
         observeStats()
+        pruneQuietOptIn()
+    }
+
+    /** Drop held-app opt-ins that no longer qualify (app un-gated or uninstalled). */
+    private fun pruneQuietOptIn() {
+        viewModelScope.launch {
+            val apps = appRepository.allApps.first()
+            val current = prefs.quietOptInPackages.first()
+            val pruned = QuietEligibility.pruneIneligible(current, apps)
+            if (pruned != current) prefs.setQuietOptInPackages(pruned)
+        }
     }
 
     private fun loadData() {
@@ -124,7 +128,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setDial(packageName: String, dial: AppDial) {
         viewModelScope.launch {
             prefs.setDial(packageName, dial)
-            _uiState.value = _uiState.value.copy(dials = _uiState.value.dials + (packageName to dial))
+            // An app that leaves the gated set can no longer hold notifications;
+            // release any outstanding opt-in instead of leaking it.
+            if (dial != AppDial.ASK && dial != AppDial.MAZE) {
+                prefs.removeQuietOptInPackage(packageName)
+            }
         }
     }
 
@@ -151,6 +159,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             val current = _uiState.value.anchors.filter { it.packageName != packageName }
                 .mapIndexed { index, anchor -> anchor.copy(position = index) }
             prefs.setAnchors(current)
+            prefs.removeQuietOptInPackage(packageName)
             _uiState.value = _uiState.value.copy(anchors = current)
         }
     }

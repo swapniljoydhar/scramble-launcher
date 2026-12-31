@@ -49,6 +49,8 @@ import com.scramble.launcher.data.icons.IconPackManager
 import com.scramble.launcher.domain.geometry.SessionManager.DrawerGesture
 import com.scramble.launcher.domain.geometry.SessionManager.SessionMode
 import com.scramble.launcher.domain.model.AppDial
+import com.scramble.launcher.data.prefs.PreferencesRepository
+import com.scramble.launcher.domain.quiet.QuietEligibility
 import com.scramble.launcher.ui.components.GlyphBellOff
 import com.scramble.launcher.ui.components.GlyphClock
 import com.scramble.launcher.ui.components.GlyphBookmark
@@ -172,7 +174,7 @@ fun SettingsScreen(
                     }
                     SettingsNavRow(
                         title = "Add pinned app",
-                        value = if (state.anchors.size >= 5) "Slots full" else null,
+                        value = if (state.anchors.size >= PreferencesRepository.MAX_ANCHORS) "Slots full" else null,
                         leading = { GlyphBookmark(chipTint, Modifier.size(18.dp)) },
                         onClick = { showAnchorPicker = true }
                     )
@@ -207,7 +209,7 @@ fun SettingsScreen(
 
                 SettingsGroup(
                     title = "Pauses",
-                    footer = "Anchor stays put · Move reshuffles each session · Ask pauses before opening · Maze adds the hardest pause."
+                    footer = "Anchor stays put and skips the pause · Move reshuffles each session · Ask pauses before opening · Maze is the hardest pause."
                 ) {
                     SettingsNavRow(
                         title = "App pause rules",
@@ -290,9 +292,7 @@ fun SettingsScreen(
                     }
                 }
 
-                val quietEligibleApps = state.apps.filter { app ->
-                    app.frictionDial in setOf(AppDial.ASK, AppDial.MAZE) && !isMessagingApp(app)
-                }
+                val quietEligibleApps = state.apps.filter(QuietEligibility::isQuietEligible)
                 // The Maximum-friction preset makes every non-anchor app eligible, and the
                 // settings body is one eager scroll — 100+ icon rows jank the whole screen.
                 // Show 24 and let the user opt into the full wall; every row stays reachable.
@@ -462,6 +462,7 @@ fun SettingsScreen(
         FrictionSheet(
             apps = state.apps,
             dials = state.dials,
+            anchors = state.anchors,
             iconPack = state.iconPack,
             iconPackPackage = state.iconPackPackage,
             onDialChange = viewModel::setDial,

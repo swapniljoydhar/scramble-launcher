@@ -47,6 +47,7 @@ fun HomePage(
     onAddAppToFolder: (AppInfo, HomeFolder) -> Unit,
     onFolderClick: (HomeFolder) -> Unit,
     onChooseAnchors: () -> Unit,
+    anticipatingPackage: String? = null,
     widgetIds: Set<Int>,
     widgetPages: Map<Int, Int>,
     widgetProviders: Map<Int, AppWidgetProviderInfo>,
@@ -110,6 +111,7 @@ fun HomePage(
                 iconSizeDp = state.iconSizeDp,
                 iconPack = state.iconPack,
                 iconPackPackage = state.iconPackPackage,
+                anticipatingPackage = anticipatingPackage,
                 modifier = Modifier.weight(1f)
             )
         }

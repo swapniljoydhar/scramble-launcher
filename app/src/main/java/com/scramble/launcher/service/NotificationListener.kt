@@ -9,6 +9,8 @@ import android.service.notification.StatusBarNotification
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.data.database.NotificationMetadataDao
 import com.scramble.launcher.data.prefs.PreferencesRepository
+import com.scramble.launcher.domain.model.AppDial
+import com.scramble.launcher.domain.quiet.QuietEligibility
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,6 +23,9 @@ class NotificationListener : NotificationListenerService() {
 
     private lateinit var metadataDao: NotificationMetadataDao
     private lateinit var prefs: PreferencesRepository
+    private val appRepository: com.scramble.launcher.domain.repo.AppRepository by lazy {
+        (application as ScrambleApplication).getAppRepository()
+    }
     private val serviceJob = SupervisorJob()
     private val ioScope = CoroutineScope(Dispatchers.IO + serviceJob)
     private var disconnectFlushJob: Job? = null
@@ -40,8 +45,18 @@ class NotificationListener : NotificationListenerService() {
             // Read current preference StateFlows so Quiet changes take effect
             // without waiting for this system service to reconnect.
             val quietEnabled = prefs.quietEnabled.first()
+            if (!quietEnabled) return@launch
             val isOptedIn = packageName in prefs.quietOptInPackages.first()
             val isPersonalProfile = sbn.user == Process.myUserHandle()
+            if (!isOptedIn || !isPersonalProfile) return@launch
+
+            // Re-check eligibility at hold time, never trusting a stale opt-in list:
+            // if the app was since un-gated (or is a messaging app), it must not be held.
+            val dial = prefs.dials.first()[packageName] ?: AppDial.MOVE
+            if (dial != AppDial.ASK && dial != AppDial.MAZE) return@launch
+            val appInfo = runCatching { appRepository.getApp(packageName) }.getOrNull() ?: return@launch
+            if (QuietEligibility.isMessagingApp(appInfo)) return@launch
+
             if (!shouldHoldNotification(notification, quietEnabled, isOptedIn, isPersonalProfile)) return@launch
 
             // One atomic SQL upsert per held notification. Persist before cancelling so a

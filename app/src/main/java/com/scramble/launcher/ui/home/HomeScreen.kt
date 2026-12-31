@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import com.scramble.launcher.ui.theme.ScrambleMotion
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
@@ -116,6 +119,25 @@ fun HomeScreen(
     var showWidgetPicker by remember { mutableStateOf(false) }
     var pendingWidgetPackage by remember { mutableStateOf<String?>(null) }
     var pendingLaunchApp by remember { mutableStateOf<AppInfo?>(null) }
+
+    // 2. ANTICIPATION: the gated tile winds inward (0.92x, ~80ms) before the gate
+    // opens. Anchored/Move apps skip this entirely — instant launch.
+    var anticipatingPackage by remember { mutableStateOf<String?>(null) }
+
+    // 8. HIT SPARKS: a radial ripple at the exact tap coordinates.
+    var sparkAt by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+    var sparkId by remember { mutableStateOf(0) }
+    val sparkProgress = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(sparkId) {
+        if (sparkId > 0) {
+            sparkProgress.snapTo(0f)
+            sparkProgress.animateTo(1f, tween(320, easing = ScrambleMotion.Easing))
+        }
+    }
+
+    // 7. CAMERA KICK: the grid nudges along the move vector when an icon crosses pages.
+    val cameraKickX = remember { androidx.compose.animation.core.Animatable(0f) }
+    val cameraKickPx = with(LocalDensity.current) { ScrambleMotion.CAMERA_KICK_DP.toPx() }
 
     // Widget host integration (view-layer AppWidgetManager state)
     val widgetController = remember { WidgetHostController(context) }
@@ -211,13 +233,20 @@ fun HomeScreen(
     )
 
     // Gated launches: ASK/MAZE apps that aren't anchors go through the gate.
+    // 2. ANTICIPATION: the tile scales inward for ~80ms first, so the pause reads as
+    // a deliberate beat rather than a dropped tap.
     val launchOrGate: (AppInfo) -> Unit = { app ->
         val anchorPackages = state.anchors.mapTo(mutableSetOf()) { it.packageName }
         if (app.packageName !in anchorPackages &&
             (app.frictionDial == AppDial.ASK || app.frictionDial == AppDial.MAZE)
         ) {
             pendingLaunchApp = app
-            gateViewModel.openGate(app.packageName)
+            anticipatingPackage = app.packageName
+            scope.launch {
+                delay(ScrambleMotion.ANTICIPATION_MS.toLong())
+                anticipatingPackage = null
+                gateViewModel.openGate(app.packageName)
+            }
         } else {
             launchApp(context, app)
         }
@@ -315,6 +344,19 @@ fun HomeScreen(
     val swipeUpThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
     val overlaysOpen = showSettings || showDrawer || showGate || showFolder ||
         showWidgetPicker || showLoopBreaker || longPressApp != null
+    // 8. HIT SPARKS: record tap coordinates without consuming anything — the tap
+    // still travels on to the tile underneath. Initial pass, same as the drawer claim.
+    val sparkCaptureModifier = if (overlaysOpen) {
+        Modifier
+    } else {
+        Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                sparkAt = down.position
+                sparkId++
+            }
+        }
+    }
     val homeGestureModifier = if (overlaysOpen) {
         Modifier
     } else {
@@ -349,6 +391,7 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .then(homeGestureModifier)
+            .then(sparkCaptureModifier)
     ) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             HomeHeaderBar(
@@ -375,7 +418,14 @@ fun HomeScreen(
                 }
             )
 
-            Box(modifier = Modifier.fillMaxSize().weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+                    // 7. CAMERA KICK: read inside the draw scope — the nudge repaints
+                    // without recomposing the grid.
+                    .graphicsLayer { translationX = cameraKickX.value }
+            ) {
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
@@ -397,6 +447,12 @@ fun HomeScreen(
                         onMoveApp = viewModel::moveAppToCell,
                         onMoveAppAdjacentPage = { app, direction ->
                             viewModel.moveAppAcrossPages(app, direction)?.let { page ->
+                                // 7. CAMERA KICK: nudge the grid along the move vector,
+                                // then let the spring settle it back.
+                                scope.launch {
+                                    cameraKickX.snapTo(direction * cameraKickPx)
+                                    cameraKickX.animateTo(0f, ScrambleMotion.RELEASE_SPRING)
+                                }
                                 scope.launch { pagerState.animateScrollToPage(page) }
                             }
                         },
@@ -408,6 +464,7 @@ fun HomeScreen(
                             showFolder = true
                         },
                         onChooseAnchors = { showSettings = true },
+                        anticipatingPackage = anticipatingPackage,
                         widgetIds = widgetIds,
                         widgetPages = widgetPages,
                         widgetProviders = widgetProviders,
@@ -629,6 +686,26 @@ fun HomeScreen(
                         ScrambleShapes.small
                     )
                     .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
+
+        // 8. HIT SPARKS: radial ripple expanding from the exact tap coordinates.
+        sparkAt?.let { pos ->
+            val rippleSize = 90.dp
+            val ripplePx = with(LocalDensity.current) { rippleSize.toPx() }
+            val p = sparkProgress.value
+            Box(
+                modifier = Modifier
+                    .size(rippleSize)
+                    .graphicsLayer {
+                        translationX = pos.x - ripplePx / 2f
+                        translationY = pos.y - ripplePx / 2f
+                        alpha = (1f - p) * 0.28f
+                        val s = 0.25f + p * 0.95f
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
             )
         }
     }

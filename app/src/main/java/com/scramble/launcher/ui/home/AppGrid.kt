@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import com.scramble.launcher.ui.theme.ScrambleMotion
 import com.scramble.launcher.ui.theme.ScrambleShapes
 import com.scramble.launcher.ui.theme.TileSquircle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 // Grid-edit constants — named once, used everywhere.
@@ -84,6 +86,13 @@ private class GridDragState {
     var gridWidth by mutableStateOf(0f)
     val itemBounds = mutableStateMapOf<String, Rect>()
 
+    /**
+     * 9. KNOCKBACK: per-package displacement (px) applied to neighbor tiles while a
+     * Move icon is dragged across the grid. Anchored tiles are never displaced —
+     * they stay rooted until dropped directly on top to form a folder.
+     */
+    val knockbacks = mutableStateMapOf<String, Offset>()
+
     val isDragging: Boolean get() = draggedApp != null
 
     fun reset() {
@@ -92,6 +101,7 @@ private class GridDragState {
         target = null
         targetEnteredAt = 0L
         adjacentPageDirection = 0
+        knockbacks.clear()
     }
 }
 
@@ -116,6 +126,12 @@ fun AppGrid(
     iconSizeDp: Int = 48,
     iconPack: String = "",
     iconPackPackage: String = "",
+    /**
+     * 2. ANTICIPATION: the package whose tile scales inward (0.92x, ~80ms) while the
+     * friction gate is about to open. Anchored/Move apps never enter this state —
+     * their launches are instant.
+     */
+    anticipatingPackage: String? = null,
     modifier: Modifier = Modifier
 ) {
     val placementMap = placements.associateBy { it.packageName }
@@ -140,6 +156,10 @@ fun AppGrid(
         }
     }
 
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val knockPx = with(density) { ScrambleMotion.KNOCKBACK_DP.toPx() }
+    val dragScope = rememberCoroutineScope()
+
     fun updateDropTarget() {
         val app = dragState.draggedApp ?: return
         val placement = placementMap[app.packageName] ?: return
@@ -153,6 +173,25 @@ fun AppGrid(
             center.x > dragState.gridWidth - PAGE_PEEK_PX -> 1
             else -> 0
         }
+
+        // 9. KNOCKBACK: neighbors within ~1 cell of the drag center ease away from it,
+        // up to KNOCKBACK_DP. Anchored (HOT-zone) tiles are exempt — they stay rooted.
+        val cellSpan = if (dragState.gridWidth > 0f) dragState.gridWidth / GRID_COLUMNS else 0f
+        if (cellSpan > 0f) {
+            val range = cellSpan * 1.15f
+            gridEntries.forEach { entry ->
+                if (entry !is HomeGridEntry.App || entry.info.packageName == app.packageName) return@forEach
+                val bounds = dragState.itemBounds[cellKey(entry.row, entry.col)] ?: return@forEach
+                val delta = bounds.center - center
+                val dist = delta.getDistance()
+                val magnitude = if (dist in 0.001f..range && entry.placement.zone != Zone.HOT) {
+                    knockPx * (1f - dist / range)
+                } else 0f
+                val offset = if (magnitude > 0f) (delta / dist) * magnitude else Offset.Zero
+                dragState.knockbacks[entry.info.packageName] = offset
+            }
+        }
+
         val nextTarget = gridEntries.firstOrNull { entry ->
             (entry !is HomeGridEntry.App || entry.info.packageName != app.packageName) &&
                 dragState.itemBounds[cellKey(entry.row, entry.col)]?.contains(center) == true
@@ -175,21 +214,31 @@ fun AppGrid(
             onAppLongClick(dragged)
             return
         }
-        when (val target = dragState.target) {
+        val action: () -> Unit = when (val target = dragState.target) {
             is HomeGridEntry.App -> if (dragged.packageName != target.info.packageName) {
                 if (SystemClock.uptimeMillis() - dragState.targetEnteredAt >= FOLDER_HOLD_MS) {
-                    onCreateFolder(dragged, target.info)
+                    { onCreateFolder(dragged, target.info) }
                 } else {
-                    onReorderApps(dragged, target.info)
+                    { onReorderApps(dragged, target.info) }
                 }
+            } else {
+                {}
             }
-            is HomeGridEntry.Folder -> onAddAppToFolder(dragged, target.info)
-            is HomeGridEntry.Empty -> onMoveApp(dragged, currentPage, target.row, target.col)
+            is HomeGridEntry.Folder -> { { onAddAppToFolder(dragged, target.info) } }
+            is HomeGridEntry.Empty -> { { onMoveApp(dragged, currentPage, target.row, target.col) } }
             null -> if (dragState.adjacentPageDirection != 0) {
-                onMoveAppAdjacentPage(dragged, dragState.adjacentPageDirection)
+                { onMoveAppAdjacentPage(dragged, dragState.adjacentPageDirection) }
+            } else {
+                {}
             }
         }
-        dragState.reset()
+        // 1. HITSTOP: hold the dropped tile frozen for 2–3 frames (40ms) so the snap
+        // lands with a mechanical click, then release the grid to re-layout.
+        dragScope.launch {
+            delay(ScrambleMotion.HITSTOP_MS.toLong())
+            dragState.reset()
+            action()
+        }
     }
 
     val cellHeight = (iconSizeDp + 32).dp
@@ -259,7 +308,8 @@ fun AppGrid(
                     onMoveApp = onMoveApp,
                     onAddAppToFolder = onAddAppToFolder,
                     updateDropTarget = ::updateDropTarget,
-                    finishDrag = ::finishDrag
+                    finishDrag = ::finishDrag,
+                    anticipatingPackage = anticipatingPackage
                 )
             }
         }
@@ -285,7 +335,8 @@ private fun AppGridTile(
     onMoveApp: (AppInfo, Int, Int, Int) -> Unit,
     onAddAppToFolder: (AppInfo, HomeFolder) -> Unit,
     updateDropTarget: () -> Unit,
-    finishDrag: () -> Unit
+    finishDrag: () -> Unit,
+    anticipatingPackage: String?
 ) {
     val app = entry.info
     val interactionSource = remember { MutableInteractionSource() }
@@ -293,17 +344,25 @@ private fun AppGridTile(
     val isDragged = dragState.draggedApp == app
     val isTarget = !isDragged && dragState.target == entry
     val isGated = app.frictionDial == AppDial.ASK || app.frictionDial == AppDial.MAZE
+    // 2. ANTICIPATION: this tile is winding up (0.92x, ~80ms) before its gate opens.
+    val isAnticipating = anticipatingPackage == app.packageName
 
     val scale by animateFloatAsState(
         targetValue = when {
             isDragged -> DRAG_LIFT_SCALE
             isTarget -> DROP_TARGET_SCALE
+            isAnticipating -> ScrambleMotion.ANTICIPATION_SCALE
             isPressed -> ScrambleMotion.PRESS_SCALE
             else -> 1f
         },
-        animationSpec = tween(ScrambleMotion.FAST_MS, easing = ScrambleMotion.Easing),
+        animationSpec = tween(
+            if (isAnticipating) ScrambleMotion.ANTICIPATION_MS else ScrambleMotion.FAST_MS,
+            easing = ScrambleMotion.Easing
+        ),
         label = "tileScale"
     )
+    // 9. KNOCKBACK: this tile's displacement away from the dragged icon, if any.
+    val knock = dragState.knockbacks[app.packageName] ?: Offset.Zero
 
     Box(
         modifier = Modifier
@@ -318,6 +377,9 @@ private fun AppGridTile(
                     translationX = dragState.dragOffset.x
                     translationY = dragState.dragOffset.y
                     alpha = 0.85f
+                } else {
+                    translationX = knock.x
+                    translationY = knock.y
                 }
             }
             .combinedClickable(

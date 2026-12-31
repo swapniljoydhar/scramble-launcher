@@ -10,16 +10,32 @@ import com.scramble.launcher.domain.model.AppDial
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 
 private const val PREFS_NAME = "scramble_prefs"
 
+/**
+ * Preferences are the launcher's single source of truth for user settings. Two hard rules:
+ *
+ * 1. Every read survives corrupt data. A hand-edited or half-written prefs file must never
+ *    crash the home screen, so every decode falls back to a sane default instead of throwing.
+ * 2. The friction dials and the anchors list obey one invariant:
+ *
+ *        dials[pkg] == ANCHOR   <=>   pkg is in the anchors list
+ *
+ *    [setDial] and [setAnchors] reconcile both sides in one call, so the friction picker,
+ *    the Anchors section and the placement engine can never disagree about what "anchored"
+ *    means. Anchoring is capped at [MAX_ANCHORS] apps; when the slots are full, setting
+ *    ANCHOR on another app is a no-op (the friction picker disables that option too).
+ */
 class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
 
     companion object {
+        /** Product rule: at most five apps stay pinned in the hot zone. */
+        const val MAX_ANCHORS = 5
+
         @Volatile private var INSTANCE: PreferencesRepository? = null
 
         fun getInstance(context: Context): PreferencesRepository {
@@ -55,36 +71,49 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val _handedness = MutableStateFlow(
-        Handedness.valueOf(sharedPrefs.getString(HANDEDNESS_KEY, "RIGHT") ?: "RIGHT")
-    )
+    private object Defaults {
+        const val HANDEDNESS = "RIGHT"
+        const val SESSION_MODE = "SCREEN_ON"
+        const val DRAWER_GESTURE = "SWIPE_UP"
+    }
+
+    private inline fun <reified T> decodeJsonOr(raw: String?, default: T): T =
+        runCatching { raw?.let { json.decodeFromString<T>(it) } ?: default }.getOrDefault(default)
+
+    private inline fun <reified E : Enum<E>> enumOr(key: String, fallback: String, default: E): E {
+        val raw = sharedPrefs.getString(key, fallback) ?: fallback
+        return runCatching { enumValueOf<E>(raw) }.getOrDefault(default)
+    }
+
+    private fun writeJson(key: String, value: Any) {
+        sharedPrefs.edit().putString(key, json.encodeToString(value)).apply()
+    }
+
+    private val _handedness = MutableStateFlow(enumOr(HANDEDNESS_KEY, Defaults.HANDEDNESS, Handedness.RIGHT))
     val handedness: Flow<Handedness> = _handedness
 
     private val _anchors = MutableStateFlow(
-        json.decodeFromString<List<Anchor>>(sharedPrefs.getString(ANCHORS_KEY, "[]") ?: "[]")
+        decodeJsonOr<List<Anchor>>(sharedPrefs.getString(ANCHORS_KEY, null), emptyList())
+            .mapIndexed { index, anchor -> anchor.copy(position = index) }
     )
     val anchors: Flow<List<Anchor>> = _anchors
 
     private val _dockApps = MutableStateFlow(
-        json.decodeFromString<List<String>>(sharedPrefs.getString(DOCK_APPS_KEY, "[]") ?: "[]")
+        decodeJsonOr<List<String>>(sharedPrefs.getString(DOCK_APPS_KEY, null), emptyList())
     )
     val dockApps: Flow<List<String>> = _dockApps
 
     fun hasDockAppsConfiguration(): Boolean = sharedPrefs.contains(DOCK_APPS_KEY)
 
     private val _dials = MutableStateFlow(
-        json.decodeFromString<Map<String, AppDial>>(sharedPrefs.getString(DIALS_KEY, "{}") ?: "{}")
+        decodeJsonOr<Map<String, AppDial>>(sharedPrefs.getString(DIALS_KEY, null), emptyMap())
     )
     val dials: Flow<Map<String, AppDial>> = _dials
 
-    private val _sessionMode = MutableStateFlow(
-        SessionMode.valueOf(sharedPrefs.getString(SESSION_MODE_KEY, "SCREEN_ON") ?: "SCREEN_ON")
-    )
+    private val _sessionMode = MutableStateFlow(enumOr(SESSION_MODE_KEY, Defaults.SESSION_MODE, SessionMode.SCREEN_ON))
     val sessionMode: Flow<SessionMode> = _sessionMode
 
-    private val _drawerGesture = MutableStateFlow(
-        DrawerGesture.valueOf(sharedPrefs.getString(DRAWER_GESTURE_KEY, "SWIPE_UP") ?: "SWIPE_UP")
-    )
+    private val _drawerGesture = MutableStateFlow(enumOr(DRAWER_GESTURE_KEY, Defaults.DRAWER_GESTURE, DrawerGesture.SWIPE_UP))
     val drawerGesture: Flow<DrawerGesture> = _drawerGesture
 
     private val _grayscaleEnabled = MutableStateFlow(sharedPrefs.getBoolean(GRAYSCALE_ENABLED_KEY, false))
@@ -104,7 +133,7 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     val timeUse24h: Flow<Boolean> = _timeUse24h
 
     private val _quietOptInPackages = MutableStateFlow(
-        json.decodeFromString<List<String>>(sharedPrefs.getString(QUIET_OPT_IN_PACKAGES_KEY, "[]") ?: "[]").toSet()
+        decodeJsonOr<List<String>>(sharedPrefs.getString(QUIET_OPT_IN_PACKAGES_KEY, null), emptyList()).toSet()
     )
     val quietOptInPackages: Flow<Set<String>> = _quietOptInPackages
 
@@ -117,13 +146,14 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     }
 
     suspend fun setAnchors(anchors: List<Anchor>) {
-        sharedPrefs.edit().putString(ANCHORS_KEY, json.encodeToString(anchors)).apply()
-        _anchors.value = anchors
+        val reindexed = anchors.mapIndexed { index, anchor -> anchor.copy(position = index) }
+        writeAnchors(reindexed)
+        reconcileDialsWithAnchors(reindexed)
     }
 
     suspend fun setDockApps(packageNames: List<String>) {
         val safePackages = packageNames.distinct().take(5)
-        sharedPrefs.edit().putString(DOCK_APPS_KEY, json.encodeToString(safePackages)).apply()
+        writeJson(DOCK_APPS_KEY, safePackages)
         _dockApps.value = safePackages
     }
 
@@ -131,11 +161,31 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
         if (!hasDockAppsConfiguration()) setDockApps(defaultPackages)
     }
 
+    /**
+     * Set an app's friction dial. ANCHOR is vetoed (dial unchanged) when every anchor slot
+     * is full and the app is not already anchored — the friction picker disables that
+     * choice, and the veto keeps the anchor invariant airtight for any other caller.
+     */
     suspend fun setDial(packageName: String, dial: AppDial) {
-        sharedPrefs.edit().putString(DIALS_KEY, json.encodeToString(
-            json.decodeFromString<Map<String, AppDial>>(sharedPrefs.getString(DIALS_KEY, "{}") ?: "{}").toMutableMap().apply { put(packageName, dial) }
-        )).apply()
-        _dials.value = json.decodeFromString<Map<String, AppDial>>(sharedPrefs.getString(DIALS_KEY, "{}") ?: "{}")
+        val currentAnchors = _anchors.value
+        if (dial == AppDial.ANCHOR &&
+            currentAnchors.none { it.packageName == packageName } &&
+            currentAnchors.size >= MAX_ANCHORS
+        ) {
+            return
+        }
+        val dials = _dials.value.toMutableMap().apply { put(packageName, dial) }
+        writeJson(DIALS_KEY, dials)
+        _dials.value = dials
+        val synced = when {
+            dial == AppDial.ANCHOR && currentAnchors.none { it.packageName == packageName } ->
+                currentAnchors + Anchor(packageName, currentAnchors.size)
+            dial != AppDial.ANCHOR && currentAnchors.any { it.packageName == packageName } ->
+                currentAnchors.filterNot { it.packageName == packageName }
+                    .mapIndexed { index, anchor -> anchor.copy(position = index) }
+            else -> currentAnchors
+        }
+        if (synced !== currentAnchors) writeAnchors(synced)
     }
 
     suspend fun setSessionMode(mode: SessionMode) {
@@ -180,26 +230,46 @@ class PreferencesRepository(private val sharedPrefs: SharedPreferences) {
     }
 
     suspend fun setQuietOptInPackages(packages: Set<String>) {
-        sharedPrefs.edit().putString(QUIET_OPT_IN_PACKAGES_KEY, json.encodeToString(packages.toList())).apply()
+        writeJson(QUIET_OPT_IN_PACKAGES_KEY, packages.toList())
         _quietOptInPackages.value = packages
     }
 
-    suspend fun addQuietOptInPackage(packageName: String) {
-        sharedPrefs.edit().putString(QUIET_OPT_IN_PACKAGES_KEY, json.encodeToString(
-            json.decodeFromString<List<String>>(sharedPrefs.getString(QUIET_OPT_IN_PACKAGES_KEY, "[]") ?: "[]").toMutableSet().apply { add(packageName) }.toList()
-        )).apply()
-        _quietOptInPackages.value = json.decodeFromString<List<String>>(sharedPrefs.getString(QUIET_OPT_IN_PACKAGES_KEY, "[]") ?: "[]").toSet()
-    }
+    suspend fun addQuietOptInPackage(packageName: String) =
+        setQuietOptInPackages(_quietOptInPackages.value + packageName)
 
-    suspend fun removeQuietOptInPackage(packageName: String) {
-        sharedPrefs.edit().putString(QUIET_OPT_IN_PACKAGES_KEY, json.encodeToString(
-            json.decodeFromString<List<String>>(sharedPrefs.getString(QUIET_OPT_IN_PACKAGES_KEY, "[]") ?: "[]").toMutableSet().apply { remove(packageName) }.toList()
-        )).apply()
-        _quietOptInPackages.value = json.decodeFromString<List<String>>(sharedPrefs.getString(QUIET_OPT_IN_PACKAGES_KEY, "[]") ?: "[]").toSet()
-    }
+    suspend fun removeQuietOptInPackage(packageName: String) =
+        setQuietOptInPackages(_quietOptInPackages.value - packageName)
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         sharedPrefs.edit().putBoolean(ONBOARDING_COMPLETED_KEY, completed).apply()
         _hasCompletedOnboarding.value = completed
+    }
+
+    private fun writeAnchors(anchors: List<Anchor>) {
+        writeJson(ANCHORS_KEY, anchors)
+        _anchors.value = anchors
+    }
+
+    /** Keep the dial map in lockstep with the anchors list (see class KDoc). */
+    private fun reconcileDialsWithAnchors(anchors: List<Anchor>) {
+        val anchorSet = anchors.mapTo(HashSet(anchors.size)) { it.packageName }
+        val dials = _dials.value.toMutableMap()
+        var changed = false
+        for ((packageName, dial) in dials) {
+            if (dial == AppDial.ANCHOR && packageName !in anchorSet) {
+                dials[packageName] = AppDial.MOVE
+                changed = true
+            }
+        }
+        for (anchor in anchors) {
+            if (dials[anchor.packageName] != AppDial.ANCHOR) {
+                dials[anchor.packageName] = AppDial.ANCHOR
+                changed = true
+            }
+        }
+        if (changed) {
+            writeJson(DIALS_KEY, dials)
+            _dials.value = dials
+        }
     }
 }

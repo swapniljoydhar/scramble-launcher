@@ -23,6 +23,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,8 +40,10 @@ import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.components.AppIconChip
 import com.scramble.launcher.ui.components.GlyphChevron
+import com.scramble.launcher.ui.theme.ScrambleMotion
 import com.scramble.launcher.ui.theme.SquircleShape
 import com.scramble.launcher.ui.theme.ScrambleShapes
+import kotlinx.coroutines.delay
 
 /**
  * The settings row vocabulary — iOS-style grouped lists in Scramble's materials: a quiet
@@ -185,7 +192,11 @@ fun SettingsNavRow(
     )
 }
 
-/** Toggle row: chip + title + switch. */
+/**
+ * Toggle row: chip + title + switch.
+ * 4. IMPACT FLASH: the row washes with a 30ms high-contrast tint the moment the
+ * switch flips, so the change lands visually on the same frame as the state change.
+ */
 @Composable
 fun SettingsSwitchRow(
     title: String,
@@ -195,11 +206,26 @@ fun SettingsSwitchRow(
     leading: (@Composable () -> Unit)? = null,
     divider: Boolean = true
 ) {
+    var flash by remember { mutableStateOf(false) }
+    var firstComposition by remember { mutableStateOf(true) }
+    LaunchedEffect(checked) {
+        if (firstComposition) {
+            firstComposition = false
+            return@LaunchedEffect
+        }
+        flash = true
+        delay(ScrambleMotion.FLASH_MS.toLong())
+        flash = false
+    }
     SettingsRow(
         title = title,
         subtitle = subtitle,
         leading = leading,
         divider = divider,
+        modifier = Modifier.background(
+            if (flash) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+            else androidx.compose.ui.graphics.Color.Transparent
+        ),
         trailing = { Switch(checked = checked, onCheckedChange = onCheckedChange) }
     )
 }
@@ -397,11 +423,12 @@ fun AppQuietRow(
 
 fun AppDial.displayName(): String = name.lowercase().replaceFirstChar { it.uppercase() }
 
-/** One app with its four-dial selector. */
+/** One app with its four-dial selector. Anchor is disabled at slot capacity. */
 @Composable
 fun AppDialRow(
     app: AppInfo,
     currentDial: AppDial,
+    anchorsFull: Boolean,
     iconPack: String,
     iconPackPackage: String,
     onDialChange: (AppDial) -> Unit
@@ -428,25 +455,29 @@ fun AppDialRow(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AppDial.values().forEach { dial ->
                 val selected = currentDial == dial
+                val anchorDisabled = dial == AppDial.ANCHOR && !selected && anchorsFull
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(ScrambleShapes.extraSmall)
                         .background(
-                            if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHighest
+                            when {
+                                anchorDisabled -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
+                                selected -> MaterialTheme.colorScheme.primaryContainer
+                                else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                            }
                         )
-                        .clickable { onDialChange(dial) }
+                        .clickable(enabled = !anchorDisabled) { onDialChange(dial) }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = dial.displayName(),
                         fontSize = 12.sp,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
+                        color = when {
+                            anchorDisabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            selected -> MaterialTheme.colorScheme.onPrimaryContainer
+                            else -> MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 1
                     )

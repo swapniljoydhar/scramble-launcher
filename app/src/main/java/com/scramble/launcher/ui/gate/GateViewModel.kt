@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.domain.gate.LoopBreaker
+import com.scramble.launcher.domain.gate.MazeChallenge
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.data.database.CooldownDao
 import com.scramble.launcher.data.database.GateLogDao
@@ -49,7 +50,15 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
             Chip("habit", "Habit")
         ),
         val showReasonInput: Boolean = false,
-        val chipRotationIndex: Int = 0
+        val chipRotationIndex: Int = 0,
+        // --- Maze challenge (MAZE dial). mazeStepsTotal == 0 means "not a maze". ---
+        val mazeStepsDone: Int = 0,
+        val mazeStepsTotal: Int = 0,
+        val mazeTargetTile: Int = -1,
+        /** Bumped on every wrong turn; the sheet shakes in response. */
+        val shakeCounter: Int = 0,
+        /** Tile index to impact-flash after a wrong turn; -1 when idle. */
+        val flashTile: Int = -1
     )
 
     private val _state = MutableStateFlow<GateState>(GateState())
@@ -77,7 +86,14 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
 
         // Window for bypass/abort suggestions; matches the log size the old fetch counted over.
         const val SUGGESTION_LOG_WINDOW = 100
+
+        /** Maze constants live in the pure domain object; the UI reads them from here. */
+        const val MAZE_STEPS = MazeChallenge.DEFAULT_STEPS
+        const val MAZE_TILES = MazeChallenge.DEFAULT_TILES
     }
+
+    /** The live maze challenge, or null when the gate is not in maze mode. */
+    private var mazeChallenge: MazeChallenge? = null
 
     init {
         // Start periodic cooldown cleanup
@@ -90,7 +106,9 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             // The gate speaks the app's name, never its package identifier.
-            val appLabel = appRepository.getApp(packageName)?.label ?: packageName
+            val app = appRepository.getApp(packageName)
+            val appLabel = app?.label ?: packageName
+            val isMaze = app?.frictionDial == AppDial.MAZE
 
             // Clean expired cooldowns
             cooldownDao.cleanExpired(now)
@@ -135,6 +153,31 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
             }
             val newRotationIndex = if (talkBackEnabled) _state.value.chipRotationIndex else (_state.value.chipRotationIndex + 1) % 3
 
+            if (isMaze) {
+                // MAZE is the hardest pause: no timer, no chips — a short sequence of
+                // rings to trace. Completing it lands in MazeUnlock, which decelerates
+                // over the final 150ms before launch (the finisher).
+                mazeChallenge = MazeChallenge()
+                _state.value = _state.value.copy(
+                    status = GateStatus.Active,
+                    packageName = packageName,
+                    appLabel = appLabel,
+                    timerRemainingMs = 0,
+                    reasonInput = "",
+                    lastReason = lastReason?.reason,
+                    chips = emptyList(),
+                    showReasonInput = false,
+                    abortLogged = false,
+                    bypassLogged = false,
+                    mazeStepsDone = 0,
+                    mazeStepsTotal = MAZE_STEPS,
+                    mazeTargetTile = mazeChallenge?.targetTile ?: -1,
+                    flashTile = -1
+                )
+                return@launch
+            }
+            mazeChallenge = null
+
             _state.value = _state.value.copy(
                 status = GateStatus.Active,
                 packageName = packageName,
@@ -147,10 +190,48 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
                 chipRotationIndex = newRotationIndex,
                 showReasonInput = false,
                 abortLogged = false,
-                bypassLogged = false
+                bypassLogged = false,
+                mazeStepsDone = 0,
+                mazeStepsTotal = 0,
+                mazeTargetTile = -1,
+                flashTile = -1
             )
 
             startTimer(packageName, GATE_TIMER_2S_MS)
+        }
+    }
+
+    /**
+     * Maze interaction, delegated to the pure [MazeChallenge] state machine.
+     * A correct tap advances; completing all rings transitions to
+     * [GateStatus.MazeUnlock] (the finisher decelerates 150ms before launch).
+     * A wrong turn shakes the sheet, flashes the tile and restarts the sequence.
+     */
+    fun onMazeTileTap(packageName: String, tile: Int) {
+        val s = _state.value
+        val maze = mazeChallenge
+        if (s.status != GateStatus.Active || maze == null) return
+        when (maze.tap(tile)) {
+            MazeChallenge.Tap.ADVANCE -> _state.value = s.copy(
+                mazeStepsDone = maze.stepsDone,
+                mazeTargetTile = maze.targetTile
+            )
+            MazeChallenge.Tap.COMPLETE -> {
+                mazeChallenge = null
+                _state.value = s.copy(
+                    status = GateStatus.MazeUnlock,
+                    mazeStepsDone = 0,
+                    mazeStepsTotal = 0,
+                    mazeTargetTile = -1,
+                    flashTile = -1
+                )
+            }
+            MazeChallenge.Tap.WRONG -> _state.value = s.copy(
+                mazeStepsDone = 0,
+                mazeTargetTile = maze.targetTile,
+                shakeCounter = s.shakeCounter + 1,
+                flashTile = tile
+            )
         }
     }
 
@@ -351,6 +432,7 @@ class GateViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun reset() {
+        mazeChallenge = null
         _state.value = GateState()
     }
 }

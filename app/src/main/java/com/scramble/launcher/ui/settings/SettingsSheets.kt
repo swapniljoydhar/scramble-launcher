@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.scramble.launcher.data.icons.IconPackInfo
+import com.scramble.launcher.data.prefs.PreferencesRepository
+import com.scramble.launcher.domain.model.Anchor
 import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.domain.model.AppInfo
 import com.scramble.launcher.ui.components.AppIconChip
@@ -111,11 +113,12 @@ private fun SelectRow(
     }
 }
 
-/** Per-app friction dials, with search. */
+/** Per-app friction dials, with search. Anchoring is capped — see PreferencesRepository.MAX_ANCHORS. */
 @Composable
 fun FrictionSheet(
     apps: List<AppInfo>,
     dials: Map<String, AppDial>,
+    anchors: List<Anchor>,
     iconPack: String,
     iconPackPackage: String,
     onDialChange: (String, AppDial) -> Unit,
@@ -125,16 +128,25 @@ fun FrictionSheet(
     val visibleApps = remember(apps, searchQuery) {
         apps.filter { it.label.contains(searchQuery, ignoreCase = true) }
     }
+    val anchorsFull = anchors.size >= PreferencesRepository.MAX_ANCHORS
     ScrambleSheet(onDismiss = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SheetTitle("App friction")
             SheetSearchField(searchQuery) { searchQuery = it }
             Text(
-                text = "Anchor stays put · Move reshuffles each session · Ask pauses before opening · Maze adds the hardest pause.",
+                text = "Anchor stays put and skips the pause · Move reshuffles each session · Ask pauses before opening · Maze is the hardest pause.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
             )
+            if (anchorsFull) {
+                Text(
+                    text = "Anchor slots full (${anchors.size}/${PreferencesRepository.MAX_ANCHORS}). Free a slot under Anchors to pin more apps.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                )
+            }
             when {
                 apps.isEmpty() -> EmptySheetText("Loading launchable apps…")
                 visibleApps.isEmpty() -> EmptySheetText("No matching apps")
@@ -151,6 +163,7 @@ fun FrictionSheet(
                         AppDialRow(
                             app = app,
                             currentDial = dials[app.packageName] ?: AppDial.MOVE,
+                            anchorsFull = anchorsFull,
                             iconPack = iconPack,
                             iconPackPackage = iconPackPackage,
                             onDialChange = { dial -> onDialChange(app.packageName, dial) }
