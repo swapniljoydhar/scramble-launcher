@@ -88,7 +88,9 @@ private class GridDragState {
     var targetEnteredAt by mutableStateOf(0L)
     var adjacentPageDirection by mutableStateOf(0)
     var gridWidth by mutableStateOf(0f)
-    val itemBounds = mutableStateMapOf<String, Rect>()
+    // Bounds are read only while handling drag events. Keeping these in Compose state
+    // made every HorizontalPager position update publish a snapshot change for each tile.
+    val itemBounds = mutableMapOf<String, Rect>()
 
     /**
      * 9. KNOCKBACK: per-package displacement (px) applied to neighbor tiles while a
