@@ -273,7 +273,11 @@ fun AppGrid(
             when (entry) {
                 is HomeGridEntry.Empty -> Box(
                     modifier = Modifier
-                        .animateItem(placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f))
+                        .animateItem(
+                            fadeInSpec = null,
+                            placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f),
+                            fadeOutSpec = null
+                        )
                         .fillMaxWidth()
                         .height(cellHeight)
                         .combinedClickable(
@@ -304,7 +308,11 @@ fun AppGrid(
                     cellHeight = cellHeight,
                     onClick = { onFolderClick(entry.info) },
                     modifier = Modifier
-                        .animateItem(placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f))
+                        .animateItem(
+                            fadeInSpec = null,
+                            placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f),
+                            fadeOutSpec = null
+                        )
                         .onGloballyPositioned {
                         dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
                     }
@@ -331,7 +339,9 @@ fun AppGrid(
                     finishDrag = ::finishDrag,
                     anticipatingPackage = anticipatingPackage,
                     modifier = Modifier.animateItem(
-                        placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f)
+                        fadeInSpec = null,
+                        placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f),
+                        fadeOutSpec = null
                     )
                 )
             }
