@@ -120,6 +120,7 @@ class QuietModeNotificationE2ETest {
             preferences.setQuietEnabled(oldQuietEnabled)
             preferences.setQuietOptInPackages(oldOptIns)
             preferences.setDial(testPackage, oldDial ?: AppDial.MOVE)
+            if (!oldQuietEnabled) DigestWorker.cancelDigestWorkers(targetContext)
         }
     }
 }
