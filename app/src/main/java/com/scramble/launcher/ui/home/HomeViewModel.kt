@@ -233,20 +233,7 @@ class HomeViewModel(
             }
         }
 
-        // 6. Repair anchors after backfill too: a newly pinned app may have had no saved
-        // placement and just received a cold placement above. It must reach page zero's hot
-        // zone in this same pipeline pass, without waiting for another database event.
-        if (placements.isNotEmpty() && anchors.isNotEmpty()) {
-            val repinned = PlacementOps.repinStrandedAnchors(
-                placements, folders, anchors.map { it.packageName }, seed
-            )
-            if (repinned != placements) {
-                placements = repinned
-                appRepository.savePlacements(repinned, seed)
-            }
-        }
-
-        // 7. First-run dock defaults.
+        // 6. First-run dock defaults.
         if (apps.isNotEmpty()) prefs.initializeDockAppsIfMissing(DefaultDockApps.select(apps))
 
             assemble(seed, apps, anchors, placements, folders, hidden, overrides, generated)
@@ -280,11 +267,17 @@ class HomeViewModel(
         } else {
             generated
         }).map { overrides[it.packageName] ?: it }
+        val anchored = if (anchors.isEmpty()) effective else PlacementOps.repinStrandedAnchors(
+            effective, folders, anchors.map { it.packageName }, seed
+        )
+        if (anchored != effective && anchored.isNotEmpty()) {
+            appRepository.savePlacements(anchored, seed)
+        }
 
         _state.value = HomeUiState(
             apps = apps,
             homeApps = homeApps,
-            effectivePlacements = effective,
+            effectivePlacements = anchored,
             folders = folders,
             hiddenHomePackages = hidden,
             anchors = anchors,
