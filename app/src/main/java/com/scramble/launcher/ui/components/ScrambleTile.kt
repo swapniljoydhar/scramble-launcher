@@ -94,6 +94,16 @@ fun ScrambleTile(
             )
             .border(if (isDropTarget) 1.5.dp else 1.dp, borderColor, shape)
     ) {
+        // Faint diagonal sheen — the one decorative layer, kept at whisper alpha.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(listOf(glass.sheenTop, glass.sheenBottom)),
+                    shape
+                )
+        )
+
         if (isDropTarget) {
             Box(
                 Modifier
