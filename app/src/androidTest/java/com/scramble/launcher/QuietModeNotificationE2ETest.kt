@@ -1,8 +1,10 @@
 package com.scramble.launcher
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
@@ -41,6 +43,8 @@ class QuietModeNotificationE2ETest {
             val oldOptIns = preferences.quietOptInPackages.first()
             val oldDial = preferences.dials.first()[testPackage]
             val targetNotifications = targetContext.getSystemService(NotificationManager::class.java)
+            val oldTestNotificationPermission = testContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
             val listenerComponent = ComponentName(targetContext, NotificationListener::class.java)
             val oldListenerAccess = Settings.Secure.getString(
                 targetContext.contentResolver,
@@ -57,6 +61,7 @@ class QuietModeNotificationE2ETest {
             )
 
             try {
+                setPostNotificationPermission(instrumentation, testPackage, true)
                 setNotificationListenerAccess(instrumentation, listenerComponent, true)
                 awaitNotificationListenerBound(instrumentation, listenerComponent)
 
@@ -121,6 +126,7 @@ class QuietModeNotificationE2ETest {
                 preferences.setDial(testPackage, oldDial ?: AppDial.MOVE)
                 if (!oldQuietEnabled) DigestWorker.cancelDigestWorkers(targetContext)
                 if (!oldListenerAccess) setNotificationListenerAccess(instrumentation, listenerComponent, false)
+                if (!oldTestNotificationPermission) setPostNotificationPermission(instrumentation, testPackage, false)
                 targetContext.startActivity(
                     Intent(targetContext, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -165,6 +171,19 @@ class QuietModeNotificationE2ETest {
         }
         return dump.lineSequence().any { line ->
             line.contains("pkg=$packageName") && line.contains("id=${NotificationTestLauncherActivity.NOTIFICATION_ID}")
+        }
+    }
+
+    private fun setPostNotificationPermission(
+        instrumentation: android.app.Instrumentation,
+        packageName: String,
+        granted: Boolean
+    ) {
+        val action = if (granted) "grant" else "revoke"
+        instrumentation.uiAutomation.executeShellCommand(
+            "pm $action $packageName ${Manifest.permission.POST_NOTIFICATIONS}"
+        ).use { descriptor ->
+            ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
         }
     }
 }
