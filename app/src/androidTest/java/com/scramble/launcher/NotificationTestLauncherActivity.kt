@@ -13,6 +13,11 @@ class NotificationTestLauncherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val manager = getSystemService(NotificationManager::class.java)
+        if (intent.action == ACTION_CANCEL) {
+            manager.cancel(NOTIFICATION_ID)
+            finish()
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Quiet Mode test", NotificationManager.IMPORTANCE_DEFAULT)
@@ -30,6 +35,7 @@ class NotificationTestLauncherActivity : Activity() {
     }
 
     companion object {
+        const val ACTION_CANCEL = "com.scramble.launcher.test.CANCEL_QUIET_NOTIFICATION"
         const val CHANNEL_ID = "scramble_quiet_e2e"
         const val NOTIFICATION_ID = 731_004
     }

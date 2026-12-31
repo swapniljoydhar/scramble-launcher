@@ -93,6 +93,11 @@ class QuietModeNotificationE2ETest {
                     testPackage.hashCode().and(Int.MAX_VALUE).coerceAtLeast(1)
                 )
                 targetNotifications.cancel("scramble_digest_group", 1_001)
+            testContext.startActivity(
+                Intent(testContext, NotificationTestLauncherActivity::class.java)
+                    .setAction(NotificationTestLauncherActivity.ACTION_CANCEL)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
                 metadataDao.clearMetadataForPackages(listOf(testPackage))
                 preferences.setQuietEnabled(oldQuietEnabled)
                 preferences.setQuietOptInPackages(oldOptIns)
