@@ -2,10 +2,8 @@ package com.scramble.launcher.service
 
 import android.app.Notification
 import android.content.ComponentName
-import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Process
-import android.util.Log
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.scramble.launcher.ScrambleApplication
@@ -40,7 +38,6 @@ class NotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        debugTrace("posted")
         val packageName = sbn.packageName
         val notification = sbn.notification
 
@@ -48,41 +45,38 @@ class NotificationListener : NotificationListenerService() {
             // Read current preference StateFlows so Quiet changes take effect
             // without waiting for this system service to reconnect.
             val quietEnabled = prefs.quietEnabled.first()
-            if (!quietEnabled) return@launch debugTrace("ignored: quiet off")
+            if (!quietEnabled) return@launch
             val isOptedIn = packageName in prefs.quietOptInPackages.first()
             val isPersonalProfile = sbn.user == Process.myUserHandle()
-            if (!isOptedIn || !isPersonalProfile) return@launch debugTrace("ignored: opt-in or profile")
+            if (!isOptedIn || !isPersonalProfile) return@launch
 
             // Re-check eligibility at hold time, never trusting a stale opt-in list:
             // if the app was since un-gated (or is a messaging app), it must not be held.
             val dial = prefs.dials.first()[packageName] ?: AppDial.MOVE
-            if (dial != AppDial.ASK && dial != AppDial.MAZE) return@launch debugTrace("ignored: dial")
+            if (dial != AppDial.ASK && dial != AppDial.MAZE) return@launch
             val appInfo = runCatching { appRepository.getApp(packageName) }.getOrNull()
-                ?: return@launch debugTrace("ignored: app missing")
-            if (QuietEligibility.isMessagingApp(appInfo)) return@launch debugTrace("ignored: messaging app")
+                ?: return@launch
+            if (QuietEligibility.isMessagingApp(appInfo)) return@launch
 
             if (!shouldHoldNotification(notification, quietEnabled, isOptedIn, isPersonalProfile)) {
-                return@launch debugTrace("ignored: notification policy")
+                return@launch
             }
 
             // One atomic SQL upsert per held notification. Persist before cancelling so a
             // listener kill in between still leaves a durable digest entry.
             metadataDao.incrementMetadata(packageName, System.currentTimeMillis())
             cancelNotification(sbn.key)
-            debugTrace("held")
         }
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
-        debugTrace("connected")
         disconnectFlushJob?.cancel()
         disconnectFlushJob = null
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        debugTrace("disconnected")
         disconnectFlushJob?.cancel()
         disconnectFlushJob = ioScope.launch {
             delay(DISCONNECT_FLUSH_DELAY_MS)
@@ -120,12 +114,6 @@ class NotificationListener : NotificationListenerService() {
         disconnectFlushJob?.cancel()
         serviceJob.cancel()
         super.onDestroy()
-    }
-
-    private fun debugTrace(message: String) {
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            Log.d("ScrambleQuietMode", message)
-        }
     }
 
     companion object {
