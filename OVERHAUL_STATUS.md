@@ -1,24 +1,42 @@
-# Scramble Launcher overhaul: remaining verification
+# Scramble Launcher overhaul status
 
-This is the active remainder of the earlier overhaul checklist. Items already verified in the current build and device pass are omitted.
+Updated: 2027-01-01
 
-## Needs scrutiny
+This file tracks the full release-grade overhaul. “Verified” means the check completed against the current source or connected device; it does not imply that unrelated checks passed.
 
-- **Pager performance:** A short warm sample of two horizontal page swipes reported 3 janky frames out of 148 (2.03%), with a 25 ms median and 38 ms p90. The sample is too small for a release conclusion; repeat a controlled capture and profile any slow frames.
-- **Quiet Mode delivery:** The listener permission flow was enabled and restored to off. Real notification interception, digest delivery, and digest-to-gate routing remain unverified. Two on-device Room instrumentation tests now verify atomic metadata counting/timestamps and clearing delivered package rows; policy unit tests cover eligibility/exclusions.
-- **Cross-page placement:** Folder and widget moves compile and have unit coverage, but cross-page folder and widget behavior has not been verified on the connected phone.
-- **Visual proportions:** Recheck dock versus grid icon sizing, icon shape consistency, and page-to-page layout on-device at the current display scale.
-- **Settings access:** Gear and empty-cell long-press access work. A home-screen swipe-down Settings shortcut is not implemented; decide whether it is still required after checking its interaction with the system notification shade.
+## What happened
 
-## Verified in this pass
+- A clean reinstall reset Scramble's app data. The device returned to first-run onboarding, so the earlier local preferences could not be recovered. The current test setup is right-handed, with Phone pinned and the default Nudge preset.
+- The main activity was registered as an Android Home handler but did not have a `MAIN`/`LAUNCHER` intent filter. Android could set Scramble as Home while MIUI's regular app drawer omitted it. The main app manifest now adds the standard launcher filter; this makes the real Scramble app discoverable and launchable in the original launcher. The temporary notifier used by instrumentation is not the product app.
+- The Quiet Mode instrumentation fixture initially crashed because its separate process lacked Kotlin runtime classes. It was rewritten in Java. The test also now enables the approved notification listener and grants `POST_NOTIFICATIONS` only to its test package during the test, then restores both permissions.
+- The digest test clears the launcher task while opening the gate. When the gate closes, Android can resume the app that was underneath the test (Gemini was visible during an earlier run). Test cleanup now explicitly returns to Scramble Home.
+- The first pager automation sent repeated screen swipes without proving the active task at each step. It surfaced Gemini and produced an unreliable frame sample. Do not use that sample as a release result.
 
-- Debug and unsigned release builds succeeded, and all 60 debug unit tests passed.
-- Fresh install, onboarding, and the standard Android default-home chooser worked.
-- The swipe-up drawer opened and search filtered apps; page navigation worked.
-- All four Android instrumentation tests passed on the connected phone after replacing placeholder metadata tests and updating a stale smoke test that expected a dock drawer button and Android Settings instead of swipe-up and Scramble Settings.
-- The anchor-empty state issue was reproduced, traced to saved anchors remaining in a non-HOT zone, and fixed by enforcing the placement invariant during home-state assembly. The latest debug build showed installed app `1.1.1.1` on the home grid with the empty-anchor card gone.
-- Ask and Maze gates were exercised, and the tested app was restored to Move.
-- The clock switched between 24-hour and 12-hour formats immediately; late-night greeting displayed `Good night`.
-- Session reshuffle modes were changed and restored to the original `On screen on` setting.
-- Quiet Mode's on/off control and its permission guidance were inspected. No real digest notification was delivered in this pass.
-- No crash was observed during the exercised flows. This is not a substitute for broader soak testing.
+## Done and verified
+
+- `:app:testDebugUnitTest` passed.
+- `:app:assembleDebug` passed.
+- `:app:assembleRelease` passed and produced the unsigned release APK.
+- `:app:assembleDebugAndroidTest` passed.
+- The Quiet Mode on-device end-to-end test passed: a test notification was posted, held metadata was recorded without notification text fields, the original notification was canceled, the digest was delivered, and its pending intent opened the expected friction gate.
+- Notification Access and notification posting were returned to their prior off/denied test state. The temporary `com.scramble.launcher.test` package was uninstalled. The installed device package list showed only `com.scramble.launcher`.
+- Scramble is installed as the Home app through Android's normal role chooser. The current home screenshot shows the Phone anchor, a four-column app grid, and a four-icon dock. Grid and dock icons look proportionate in that screenshot; shape and page consistency still need a multi-page check.
+- Existing verified behavior recorded from the earlier pass: swipe-up drawer/search, Ask and Maze gate flow, immediate clock format toggle, late-night greeting, session mode settings, and gear/empty-cell long-press Settings access.
+- The debug and release source state through commit `3842e26` was pushed to `origin/main`.
+
+## Still required
+
+1. **Regular launcher visibility:** build/install the manifest change and confirm `MainActivity` resolves for both `MAIN`/`LAUNCHER` and `MAIN`/`HOME`. Confirm the Scramble icon appears in MIUI's normal launcher and that Android's standard uninstall flow is available from that icon. Keep the regular Home role flow intact.
+2. **Pager performance:** make a controlled capture only while Scramble is confirmed foreground. Log the foreground activity before and after each short batch; stop immediately if it changes. Capture enough swipes for a meaningful sample and investigate UI/GPU outliers. The old 20-swipe numbers are invalid.
+3. **Cross-page placement:** verify moving an app, a folder, and an allocated widget between pages, including persistence after relaunch. Do this with deliberate, individually observed gestures; no blind swipe loops.
+4. **Visual consistency:** compare grid and dock icon size and shape across multiple pages at the phone's actual density. Check page count/dots and placement persistence.
+5. **Settings shortcut:** inspect the notification shade interaction and decide whether swipe-down Settings adds value over the already verified gear and empty-cell long-press entry points.
+6. **Final release gate:** rerun the unit suite, debug build, and unsigned release build after any further source changes. Push each successful major change/build to GitHub and update this file with exact outcomes.
+
+## Current state and limits
+
+- Connected device: Xiaomi `2404ARN45A` (`tides`), USB debugging active.
+- Installed product package: `com.scramble.launcher`; temporary instrumentation package removed after the E2E run.
+- Current onboarding data is the test setup described above, not the preferences from before reinstall.
+- Notification Access is off and `POST_NOTIFICATION` app-op is `ignore` after the Quiet Mode run.
+- The release build and Quiet Mode path pass. The remaining device interaction and performance items above are not complete, so this overhaul is not release-verified.
