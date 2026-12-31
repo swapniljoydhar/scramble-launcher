@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 
 /** Launcher entry used only so the instrumentation APK is visible to LauncherApps. */
 class NotificationTestLauncherActivity : Activity() {
@@ -14,10 +15,12 @@ class NotificationTestLauncherActivity : Activity() {
         super.onCreate(savedInstanceState)
         val manager = getSystemService(NotificationManager::class.java)
         if (intent.action == ACTION_CANCEL) {
+            Log.d("ScrambleQuietFixture", "cancel")
             manager.cancel(NOTIFICATION_ID)
             finish()
             return
         }
+        Log.d("ScrambleQuietFixture", "post")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Quiet Mode test", NotificationManager.IMPORTANCE_DEFAULT)
