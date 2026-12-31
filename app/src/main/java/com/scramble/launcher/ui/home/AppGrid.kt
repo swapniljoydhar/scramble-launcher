@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.animateItemPlacement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +64,7 @@ import com.scramble.launcher.ui.theme.LocalScrambleGlass
 import com.scramble.launcher.ui.theme.ScrambleMotion
 import com.scramble.launcher.ui.theme.ScrambleShapes
 import com.scramble.launcher.ui.theme.TileSquircle
+import com.scramble.launcher.ui.theme.appIconShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -396,7 +396,6 @@ private fun AppGridTile(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .animateItemPlacement()
             .onGloballyPositioned {
                 dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
             }

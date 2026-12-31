@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -130,7 +130,7 @@ fun WidgetHost(
                 WidgetAction(
                     description = "Move widget to previous page",
                     enabled = page > 0,
-                    icon = Icons.Filled.ChevronLeft,
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
                     onClick = { onMoveToPage(page - 1) }
                 )
                 androidx.compose.material3.Text(
@@ -144,7 +144,7 @@ fun WidgetHost(
                 WidgetAction(
                     description = "Move widget to next page",
                     enabled = true,
-                    icon = Icons.Filled.ChevronRight,
+                    icon = Icons.AutoMirrored.Filled.ArrowForward,
                     onClick = { onMoveToPage(page + 1) }
                 )
                 WidgetAction(
