@@ -2,6 +2,7 @@ package com.scramble.launcher.ui.home
 
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -270,6 +271,7 @@ fun AppGrid(
             when (entry) {
                 is HomeGridEntry.Empty -> Box(
                     modifier = Modifier
+                        .animateItem(placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f))
                         .fillMaxWidth()
                         .height(cellHeight)
                         .combinedClickable(
@@ -299,7 +301,9 @@ fun AppGrid(
                     iconPackPackage = iconPackPackage,
                     cellHeight = cellHeight,
                     onClick = { onFolderClick(entry.info) },
-                    modifier = Modifier.onGloballyPositioned {
+                    modifier = Modifier
+                        .animateItem(placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f))
+                        .onGloballyPositioned {
                         dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
                     }
                 )
@@ -323,7 +327,10 @@ fun AppGrid(
                     onAddAppToFolder = onAddAppToFolder,
                     updateDropTarget = ::updateDropTarget,
                     finishDrag = ::finishDrag,
-                    anticipatingPackage = anticipatingPackage
+                    anticipatingPackage = anticipatingPackage,
+                    modifier = Modifier.animateItem(
+                        placementSpec = spring(dampingRatio = 0.78f, stiffness = 620f)
+                    )
                 )
             }
         }
@@ -351,7 +358,8 @@ private fun AppGridTile(
     onAddAppToFolder: (AppInfo, HomeFolder) -> Unit,
     updateDropTarget: () -> Unit,
     finishDrag: () -> Unit,
-    anticipatingPackage: String?
+    anticipatingPackage: String?,
+    modifier: Modifier = Modifier
 ) {
     val app = entry.info
     val isPinned = entry.placement.zone == Zone.HOT
@@ -394,7 +402,7 @@ private fun AppGridTile(
     val knock = dragState.knockbacks[app.packageName] ?: Offset.Zero
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .onGloballyPositioned {
                 dragState.itemBounds[cellKey(entry.row, entry.col)] = it.boundsInRoot()
