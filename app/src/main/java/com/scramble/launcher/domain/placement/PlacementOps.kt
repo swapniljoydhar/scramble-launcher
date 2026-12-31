@@ -175,11 +175,10 @@ object PlacementOps {
     }
 
     /**
-     * Re-pin anchor apps that ended up on the wrong page back to the anchor page (page 0),
-     * taking the first free cells in anchor order. The product promise is "anchors stay on
-     * this page"; folder deletion used to strand them on later pages, and any future edit
-     * path that does the same is repaired here. Anchors keep their zone. A stranded anchor
-     * is left untouched only when page 0 has no free cell left.
+     * Re-pin anchor apps into the hot zone on page 0, taking the first free cells in anchor
+     * order. A newly pinned app may already have a placement on page 0 in the warm zone, so
+     * checking only its page leaves the anchor page visually empty. A stranded anchor is
+     * left untouched only when page 0 has no free cell left.
      */
     fun repinStrandedAnchors(
         placements: List<Placement>,
@@ -189,7 +188,7 @@ object PlacementOps {
     ): List<Placement> {
         val anchorSet = anchorPackagesInOrder.toSet()
         val stranded = placements
-            .filter { it.packageName in anchorSet && it.page != 0 }
+            .filter { it.packageName in anchorSet && (it.page != 0 || it.zone != Zone.HOT) }
             .mapTo(mutableSetOf()) { it.packageName }
         if (stranded.isEmpty()) return placements
         val occupied = mutableSetOf<Int>()
@@ -208,6 +207,7 @@ object PlacementOps {
                 page = 0,
                 row = next / GRID_COLS,
                 col = next % GRID_COLS,
+                zone = Zone.HOT,
                 sessionSeed = sessionSeed
             )
         }

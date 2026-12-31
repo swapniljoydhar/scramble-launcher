@@ -216,19 +216,6 @@ class HomeViewModel(
             }
         }
 
-        // 4b. Anchors live on the anchor page. Any edit path that strands one elsewhere
-        // (folder deletion used to send members to later pages) is repaired here, first
-        // free cell in anchor order, so the home never shows an empty anchor page again.
-        if (placements.isNotEmpty() && anchors.isNotEmpty()) {
-            val repinned = PlacementOps.repinStrandedAnchors(
-                placements, folders, anchors.map { it.packageName }, seed
-            )
-            if (repinned != placements) {
-                placements = repinned
-                appRepository.savePlacements(repinned, seed)
-            }
-        }
-
         // 5. Backfill placements for apps that went missing.
         if (placements.isNotEmpty() && apps.isNotEmpty()) {
             val missing = apps.filterNot { app -> placements.any { it.packageName == app.packageName } }
@@ -246,7 +233,20 @@ class HomeViewModel(
             }
         }
 
-        // 6. First-run dock defaults.
+        // 6. Repair anchors after backfill too: a newly pinned app may have had no saved
+        // placement and just received a cold placement above. It must reach page zero's hot
+        // zone in this same pipeline pass, without waiting for another database event.
+        if (placements.isNotEmpty() && anchors.isNotEmpty()) {
+            val repinned = PlacementOps.repinStrandedAnchors(
+                placements, folders, anchors.map { it.packageName }, seed
+            )
+            if (repinned != placements) {
+                placements = repinned
+                appRepository.savePlacements(repinned, seed)
+            }
+        }
+
+        // 7. First-run dock defaults.
         if (apps.isNotEmpty()) prefs.initializeDockAppsIfMissing(DefaultDockApps.select(apps))
 
             assemble(seed, apps, anchors, placements, folders, hidden, overrides, generated)

@@ -176,7 +176,7 @@ class PlacementOpsTest {
         val result = PlacementOps.repinStrandedAnchors(
             listOf(other, strandedA, strandedB), listOf(folder), listOf("a", "b"), sessionSeed = 11L
         )
-        // Page 0: cell 0 is "other", cell 19 is the folder -> a takes 1, b takes 2, zones kept.
+        // Page 0: cell 0 is "other", cell 19 is the folder -> anchors take 1 and 2 in HOT.
         assertEquals(
             placement("a", page = 0, row = 0, col = 1, zone = Zone.HOT, seed = 11L),
             result.first { it.packageName == "a" }
@@ -195,6 +195,22 @@ class PlacementOpsTest {
             listOf(a), emptyList(), listOf("a"), sessionSeed = 1L
         )
         assertEquals(listOf(a), result)
+    }
+
+    @Test
+    fun repinAnchorAlreadyOnPageZeroIntoHotZone() {
+        val other = placement("other", page = 0, row = 0, col = 0, zone = Zone.WARM)
+        val anchor = placement("anchor", page = 0, row = 0, col = 1, zone = Zone.WARM)
+
+        val result = PlacementOps.repinStrandedAnchors(
+            listOf(other, anchor), emptyList(), listOf("anchor"), sessionSeed = 7L
+        )
+
+        assertEquals(other, result.first { it.packageName == "other" })
+        assertEquals(
+            placement("anchor", page = 0, row = 0, col = 1, zone = Zone.HOT, seed = 7L),
+            result.first { it.packageName == "anchor" }
+        )
     }
 
     // --- fillMissingPlacements ---

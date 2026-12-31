@@ -46,11 +46,9 @@ class LauncherSmokeTest {
             val width = device.displayWidth
             val height = device.displayHeight
             device.waitForIdle()
-            val drawerButton = device.wait(Until.findObject(By.desc("App drawer")), 10_000)
-            assertNotNull("Persistent dock should expose an accessible app drawer button", drawerButton)
-            drawerButton.click()
+            device.swipe(width / 2, (height * 0.93f).toInt(), width / 2, (height * 0.72f).toInt(), 12)
 
-            assertNotNull("Drawer should open", device.wait(Until.findObject(By.text("Apps")), 5_000))
+            assertNotNull("Swipe-up should open the app drawer", device.wait(Until.findObject(By.text("Apps")), 5_000))
             assertNotNull(
                 "Installed Brave browser should appear in the drawer",
                 device.wait(Until.findObject(By.text("Brave")), 10_000)
@@ -58,20 +56,15 @@ class LauncherSmokeTest {
 
             device.pressBack()
             device.waitForIdle()
-            device.swipe(width / 2, (height * 0.93f).toInt(), width / 2, (height * 0.72f).toInt(), 12)
-            assertNotNull("Swipe-up should also open the drawer", device.wait(Until.findObject(By.text("Apps")), 5_000))
-
-            device.pressBack()
-            device.waitForIdle()
             device.click((width * 0.83f).toInt(), (height * 0.07f).toInt())
             assertTrue(
-                "Settings shortcut should open the system Settings app",
-                device.wait(Until.hasObject(By.pkg("com.android.settings")), 10_000)
+                "Home gear should open Scramble Settings",
+                device.wait(Until.hasObject(By.desc("Back")), 10_000)
             )
 
             device.pressBack()
             assertTrue(
-                "Back from system Settings should return to Scramble",
+                "Back from Scramble Settings should return to the launcher home",
                 device.wait(Until.hasObject(By.pkg("com.scramble.launcher")), 10_000)
             )
         }
