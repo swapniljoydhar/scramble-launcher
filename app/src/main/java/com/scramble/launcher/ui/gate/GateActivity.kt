@@ -44,6 +44,19 @@ class GateActivity : ComponentActivity() {
                         finish()
                     }
 
+                    GateViewModel.GateStatus.MazeUnlock -> {
+                        // Maze unlock: decelerate over 150ms before launching (Finisher Slow Motion)
+                        delay(150)
+                        val packageName = targetPackage ?: gateState.packageName
+                        if (packageName != null) {
+                            val app = withContext(Dispatchers.IO) {
+                                (application as ScrambleApplication).getAppRepository().getApp(packageName)
+                            }
+                            if (app != null) launchApp(this@GateActivity, app)
+                        }
+                        finish()
+                    }
+
                     GateViewModel.GateStatus.Idle -> if (gateStarted) {
                         val packageName = targetPackage ?: gateState.packageName
                         if (packageName != null) {

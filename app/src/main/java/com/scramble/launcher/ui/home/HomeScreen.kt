@@ -229,6 +229,15 @@ fun HomeScreen(
         when (gateState.status) {
             GateViewModel.GateStatus.Active -> showGate = true
             GateViewModel.GateStatus.LoopDetected -> showLoopBreaker = true
+            GateViewModel.GateStatus.MazeUnlock -> {
+                // Maze unlock: decelerate over 150ms before launching (Finisher Slow Motion)
+                showGate = true
+                delay(150)
+                showGate = false
+                gateViewModel.reset()
+                pendingLaunchApp?.let { launchApp(context, it) }
+                pendingLaunchApp = null
+            }
             GateViewModel.GateStatus.Aborted, GateViewModel.GateStatus.Bypassed -> {
                 pendingLaunchApp = null
                 delay(1_200)
@@ -270,13 +279,11 @@ fun HomeScreen(
         pagerSnapDistance = PagerSnapDistance.atMost(1)
     )
 
-    // Warm the icon cache for the whole grid shortly after the first frame so swiping
-    // never waits on a bitmap load. Deferred and on the IO dispatcher: startup pays
-    // nothing, and by the time a thumb reaches for a swipe every tile is ready.
+    // Warm the icon cache for the whole grid immediately after the first frame so swiping
+    // never waits on a bitmap load. Icons are loaded off the UI thread via Dispatchers.IO.
     var iconsWarmed by remember { mutableStateOf(false) }
     LaunchedEffect(state.homeApps, state.dockApps, state.iconPackPackage) {
         if (!iconsWarmed && state.homeApps.isNotEmpty()) {
-            delay(400)
             prefetchAppIcons(context, state.homeApps + state.dockApps, state.iconPackPackage)
             iconsWarmed = true
         }

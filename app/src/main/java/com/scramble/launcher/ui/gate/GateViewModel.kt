@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.scramble.launcher.ScrambleApplication
 import com.scramble.launcher.domain.gate.LoopBreaker
+import com.scramble.launcher.domain.model.AppDial
 import com.scramble.launcher.data.database.CooldownDao
 import com.scramble.launcher.data.database.GateLogDao
 import com.scramble.launcher.data.database.LastReasonDao
@@ -20,7 +21,7 @@ import kotlinx.coroutines.launch
 class GateViewModel(application: Application) : AndroidViewModel(application) {
 
     enum class GateStatus {
-        Idle, Active, Cooldown, Aborted, Bypassed, LoopDetected
+        Idle, Active, Cooldown, Aborted, Bypassed, LoopDetected, MazeUnlock
     }
 
     data class Chip(

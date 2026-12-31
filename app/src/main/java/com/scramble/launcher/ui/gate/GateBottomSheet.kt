@@ -57,7 +57,7 @@ fun GateBottomSheet(
     var headerTapCount by remember { mutableStateOf(0) }
     var lastHeaderTapTime by remember { mutableStateOf(0L) }
 
-    BackHandler(enabled = state.status == GateStatus.Active) {
+    BackHandler(enabled = state.status in listOf(GateStatus.Active, GateStatus.MazeUnlock)) {
         state.packageName?.let { viewModel.onBackPressed(it) }
     }
 
@@ -128,6 +128,7 @@ fun GateBottomSheet(
                             GateStatus.Active -> "Paused"
                             GateStatus.Cooldown -> "Cooling down"
                             GateStatus.LoopDetected -> "Loop detected"
+                            GateStatus.MazeUnlock -> "Unlocking…"
                             GateStatus.Aborted -> "Aborted"
                             GateStatus.Bypassed -> "Bypassed"
                         },
@@ -198,7 +199,7 @@ fun GateBottomSheet(
                 }
             }
 
-            if (state.status == GateStatus.Active) {
+            if (state.status == GateStatus.Active || state.status == GateStatus.MazeUnlock) {
                 if (state.showReasonInput) {
                     OutlinedTextField(
                         value = reasonValue,
@@ -271,7 +272,8 @@ fun GateBottomSheet(
 
             if (state.status == GateStatus.Idle ||
                 state.status == GateStatus.Aborted ||
-                state.status == GateStatus.Bypassed
+                state.status == GateStatus.Bypassed ||
+                state.status == GateStatus.MazeUnlock
             ) {
                 TextButton(onClick = onDismiss) {
                     Text("Close")
